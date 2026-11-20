@@ -28,8 +28,8 @@ deployment applies tested forward migrations after an off-host backup.
 
 ## Work in review
 
-Checked against GitHub and `develop` on 26 November 2026. These dependent PRs
-remain open; review status is not authorization to merge or deploy:
+The [operational diagnostics stack](./operations/setup.md) is in review, not
+merged or deployed:
 
 - [#91](https://github.com/arturchichorro/home-hub/pull/91): privacy-safe application diagnostics, based on `develop`.
 - [#140](https://github.com/arturchichorro/home-hub/pull/140): non-root loopback log collection, based on #91.
