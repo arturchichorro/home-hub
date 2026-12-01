@@ -4,7 +4,11 @@
   "workspaces": {
     "apps/api": {
       // Standalone statistics export and manual synthetic collector fixture.
-      "entry": ["src/index.ts", "src/statistics/cli.ts", "test/observability-pipeline.ts"]
+      "entry": [
+        "src/index.ts",
+        "src/statistics/cli.ts",
+        "test/observability-pipeline.ts"
+      ]
     },
     "apps/web": {
       // The second Vite app is an intentional, manual browser diagnostic.
