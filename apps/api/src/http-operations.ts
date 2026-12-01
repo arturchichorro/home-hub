@@ -47,20 +47,6 @@ export function httpOperation(
     }
   }
 
-  if (route.startsWith("/api/households/:householdId/logs/")) {
-    return method === "PUT" ? "logs.write_entry" : "logs.read_entry";
-  }
-
-  if (route === "/api/households/:householdId/habits/:habitId/stats") {
-    return "habits.stats";
-  }
-  if (
-    route ===
-    "/api/households/:householdId/workouts/exercises/:exerciseId/stats"
-  ) {
-    return "workouts.stats";
-  }
-
   const media = route.startsWith("/api/households/:householdId/recipes/")
     ? "recipes"
     : route.startsWith("/api/households/:householdId/lists/")
@@ -69,13 +55,11 @@ export function httpOperation(
         ? "workouts"
         : route.startsWith("/api/households/:householdId/calendar/items/")
           ? "calendar"
-          : undefined;
+          : route.startsWith("/api/households/:householdId/contacts/")
+            ? "contacts"
+            : undefined;
 
   if (media) {
-    if (method === "DELETE") {
-      return `${media}.media_remove`;
-    }
-
     if (route.endsWith("/confirm")) {
       return `${media}.media_confirm`;
     }
@@ -87,8 +71,14 @@ export function httpOperation(
     return `${media}.media_read`;
   }
 
-  if (route === "/api/households" || route === "/api/households/") {
-    return method === "POST" ? "households.create" : "households.list";
+  if (method === "POST") {
+    if (route === "/api/households/:householdId/invites") {
+      return "households.invite_create";
+    }
+
+    if (route === "/api/households/invites/accept") {
+      return "households.invite_accept";
+    }
   }
 
   if (route.startsWith("/api/households/")) {
