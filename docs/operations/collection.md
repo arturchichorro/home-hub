@@ -55,9 +55,10 @@ sudo install -d -o root -g root -m 0755 /var/lib/home-hub-observability
 sudo install -d -o 10001 -g home-hub-observability -m 0700 /var/lib/home-hub-observability/alloy
 ```
 
-Copy `deploy/observability/cloud.env.example` to ignored `cloud.env` with mode
-0600. Fill the exact HTTPS Grafana `*.grafana.net/loki/api/v1/push` URL, tenant,
-write-only token and numeric group ID. Do not paste secrets into chat or Git.
+Use `deploy/observability/cloud.env.example` to prepare the ignored
+`/opt/home-hub/.env.observability` file with mode 0600. Fill in the exact HTTPS
+Grafana `*.grafana.net/loki/api/v1/push` URL, tenant, write-only token and numeric
+group ID. Do not paste secrets into chat or Git.
 Ensure `config.alloy` is readable by UID 10001 (0644, contains no secrets).
 
 Install the provided logrotate file for bounded host-event storage. Logging
@@ -68,9 +69,10 @@ the current 0053 cutover guard, application volumes and Zero replica.
 Then validate/start only the independent collector project:
 
 ```sh
-docker compose --env-file deploy/observability/cloud.env -f deploy/observability/compose.yml config --quiet
-docker compose --env-file deploy/observability/cloud.env -f deploy/observability/compose.yml run --rm alloy validate /etc/alloy/config.alloy
-docker compose --env-file deploy/observability/cloud.env -f deploy/observability/compose.yml up -d
+OBS_ENV=/opt/home-hub/.env.observability
+docker compose --env-file "$OBS_ENV" -f deploy/observability/compose.yml config --quiet
+docker compose --env-file "$OBS_ENV" -f deploy/observability/compose.yml run --rm alloy validate /etc/alloy/config.alloy
+docker compose --env-file "$OBS_ENV" -f deploy/observability/compose.yml up -d
 curl --fail http://127.0.0.1:12345/-/ready
 ```
 
