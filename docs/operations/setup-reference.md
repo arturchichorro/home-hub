@@ -11,17 +11,14 @@ replica reset is part of this feature.
 
 Merge bottom-up: **[diagnostics #91](https://github.com/arturchichorro/home-hub/pull/91) → [collector #140](https://github.com/arturchichorro/home-hub/pull/140) → [reader #141](https://github.com/arturchichorro/home-hub/pull/141)**.
 The upper PRs initially target their predecessor so each diff is reviewable.
-Use stack-aware merges (`gh stack merge <PR-number> --yes --squash`), not a
-manual merge of an upper PR into its unmerged feature-branch base. After merging
-each lower layer, sync/rebase/retarget the remaining stack onto `develop` before
-merging the next:
+Once all three current heads are approved and green, use a stack-aware merge.
+`gh stack merge 141 --yes --squash` includes #141 and its unmerged predecessors;
+it targets `develop`. If landing one layer at a time, use the lower PR's number
+and `gh stack sync --remote origin` before reviewing the remaining layers again.
+Do not merge an upper PR directly into its unmerged feature-branch base.
 
-```sh
-gh stack sync --remote origin
-```
-
-Wait for current-head CI on each layer. Merging these feature PRs into
-`develop` does **not** deploy production. Do not merge a release to `main` yet.
+Merging into `develop` does **not** deploy production. Do not merge a release
+to `main` yet.
 
 ## 2. Create a dedicated personal Grafana Cloud Free stack
 
@@ -36,8 +33,8 @@ In your personal Grafana account—not the work stack:
 - Create two separate **stack-scoped** access-policy tokens:
   - **logs:write only** for Alloy on the VPS.
   - **logs:read only** for the local MCP reader.
-- Set an ingestion-usage warning below the quota. A token does not enforce a
-  billing ceiling or configure retention.
+- Check ingest usage in the portal after activation. A token does not enforce
+  a billing ceiling or configure retention.
 
 No Grafana administrator token or new GitHub Actions secret is needed.
 
@@ -157,16 +154,14 @@ Your agent MCP configuration is managed by **ag**. In
 
 Add `"homehub": ["home-hub-logs"]` under `sets`. Preserve existing servers
 and active sets; do not replace your work Grafana server. Check `ag mcp list`
-before changing active sets. With your current Pi sets, the command is:
+before changing active sets. Pass the entire current Pi set list followed by
+`homehub` to `ag mcp use pi` (it replaces the list), then preview and sync:
 
 ```sh
-ag mcp use pi core marketing folio mem homehub
 ag mcp sync --dry-run
 ag mcp sync
 ```
-
-If the current Pi set list changed, retain those sets and append `homehub`
-instead. Reload/reconnect MCP in Pi (`/reload`, then `/mcp`) or start a new
+Reload/reconnect MCP in Pi (`/reload`, then `/mcp`) or start a new
 session. It should expose exactly **search_logs**, not Grafana writes, shell or
 SQL. I can do this registration later without seeing the token: it stays in the
 private env file. No harness configuration has been edited during this PR work.

@@ -10,8 +10,9 @@ Review and merge the stack bottom-up:
 [diagnostics #91](https://github.com/arturchichorro/home-hub/pull/91) →
 [collector #140](https://github.com/arturchichorro/home-hub/pull/140) →
 [reader #141](https://github.com/arturchichorro/home-hub/pull/141).
-Use stack-aware merges and sync the remaining PRs after each lower merge.
-This does **not** deploy. Wait for current-head CI.
+Wait for current-head CI, then use a stack-aware merge. See the [merge
+commands](./setup-reference.md#1-merge-the-three-code-prs-into-develop).
+This does **not** deploy.
 
 ## 2. Create the personal Grafana stack and two tokens
 
