@@ -110,11 +110,6 @@ export function CalendarPage({ householdId }: { householdId: string }) {
       retain({ id, initial: snapshot.value, existing: snapshot.saved });
     }
   }
-  function follow(day: string) {
-    setSelected(day);
-    setMonth(`${day.slice(0, 7)}-01`);
-    setOrderError(false);
-  }
   async function flushRows(except?: string) {
     for (const [id, control] of [...controls.current]) {
       if (id !== except && !(await control.flush())) {
@@ -140,11 +135,16 @@ export function CalendarPage({ householdId }: { householdId: string }) {
       setSwitching(false);
     }
   }
-  function select(day: string) {
+  function select(day: string, changeMonth = false) {
     return switchScope(() => {
       setDraft(undefined);
       setPinned(undefined);
-      follow(day);
+      setSelected(day);
+      setOrderError(false);
+
+      if (changeMonth) {
+        setMonth(`${day.slice(0, 7)}-01`);
+      }
     });
   }
   function add() {
@@ -232,21 +232,21 @@ export function CalendarPage({ householdId }: { householdId: string }) {
                   variant="ghost"
                   size="compact"
                   disabled={busy}
-                  onClick={() => select(localToday())}
+                  onClick={() => select(localToday(), true)}
                 >
                   Today
                 </Button>
                 <IconButton
                   aria-label="Previous month"
                   disabled={busy || month <= "0001-01-01"}
-                  onClick={() => select(adjacentHabitMonth(month, -1))}
+                  onClick={() => select(adjacentHabitMonth(month, -1), true)}
                 >
                   <ChevronLeft className="size-4" />
                 </IconButton>
                 <IconButton
                   aria-label="Next month"
                   disabled={busy || month >= "9999-12-01"}
-                  onClick={() => select(adjacentHabitMonth(month, 1))}
+                  onClick={() => select(adjacentHabitMonth(month, 1), true)}
                 >
                   <ChevronRight className="size-4" />
                 </IconButton>
