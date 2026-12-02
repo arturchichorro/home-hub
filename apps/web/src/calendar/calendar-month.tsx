@@ -27,7 +27,7 @@ export function CalendarMonth({
 }) {
   const table = useRef<HTMLTableElement>(null);
   const [focusDay, setFocusDay] = useState<string>();
-  // Restore only after both the async save and the selected month DOM commit.
+  // Restore focus after the async save and selected day commit.
   useEffect(() => {
     if (focusDay === selected && !disabled) {
       table.current
@@ -115,7 +115,7 @@ export function CalendarMonth({
                         }
                         event.preventDefault();
                         const next = shiftCalendarDate(day, delta);
-                        if (next < "0001-01-01" || next > "9999-12-31") {
+                        if (!dates.includes(next)) {
                           return;
                         }
                         // Inline drafts may need an acknowledged save before changing scope.
