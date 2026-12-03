@@ -237,8 +237,24 @@ describe("bounded read-only log queries", () => {
     await Promise.all([a, b]);
   });
   it.each([
+    "https://logs-prod-test.grafana.net",
+    "https://logs-prod-051-prod-eu-west-8.aws-eu-west-3-0.grafana.net",
+  ])("accepts official Loki origins with regional subdomains: %s", (url) => {
+    expect(
+      loadLogsConfig({
+        HOME_HUB_LOKI_URL: url,
+        HOME_HUB_LOKI_TENANT: config.tenant,
+        HOME_HUB_LOKI_READ_TOKEN: config.token,
+      }),
+    ).toEqual({ ...config, url });
+  });
+
+  it.each([
     "http://logs-test.grafana.net",
     "https://evil.example",
+    "https://grafana.net",
+    "https://logs.region.grafana.net.example.com",
+    "https://logs.region.grafana.net:8443",
     "https://a.grafana.net/other",
     "https://user:pass@a.grafana.net",
     "https://a.grafana.net?token=x",
