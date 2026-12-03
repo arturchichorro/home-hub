@@ -182,7 +182,9 @@ export function loadLogsConfig(env: NodeJS.ProcessEnv): LogsConfig {
   // A trusted operator chooses the stack, never a tool caller. No redirects, URL credentials or queries.
   if (
     url.protocol !== "https:" ||
-    !/^[a-z0-9-]+\.grafana\.net$/.test(url.hostname) ||
+    !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+grafana\.net$/.test(
+      url.hostname,
+    ) ||
     url.port ||
     url.username ||
     url.password ||
