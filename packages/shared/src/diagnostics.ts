@@ -70,6 +70,43 @@ export const diagnosticOperations = [
   "media.process_video",
 ] as const;
 
+// Only reviewed, code-owned names may leave the request boundary. A Zero
+// protocol name is client-supplied; a syntactically valid string is not safe.
+export const diagnosticZeroMutationSchema = z.enum([
+  "attachments.remove",
+  "calendar.create",
+  "calendar.update",
+  "calendar.delete",
+  "calendar.habit",
+  "contacts.profile",
+  "contacts.entry",
+  "documents.update",
+  "documents.delete",
+  "habits.archive",
+  "habits.linkWorkouts",
+  "habits.setCompleted",
+  "habits.updateEntryNote",
+  "households.setModule",
+  "lists.setItemStatus",
+  "training.saveSet",
+  "training.removeSet",
+  "training.removeExercise",
+  "training.update",
+  "training.delete",
+]);
+
+export const diagnosticZeroQuerySchema = z.enum([
+  "calendar.item",
+  "calendar.month",
+  "calendar.habitAttachment",
+  "calendar.habitChoices",
+  "habits.detail",
+  "habits.historyForPerson",
+  "habits.recentForPerson",
+  "lists.byHousehold",
+  "training.history",
+]);
+
 export type DiagnosticOperation = (typeof diagnosticOperations)[number];
 
 export type DiagnosticCode = keyof typeof diagnosticMessages;

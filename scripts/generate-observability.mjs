@@ -6,6 +6,8 @@ import { diagnosticSources as sources } from "../packages/shared/src/diagnostic-
 import {
   diagnosticMessages,
   diagnosticOperations,
+  diagnosticZeroMutationSchema,
+  diagnosticZeroQuerySchema,
 } from "../packages/shared/src/diagnostics.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -22,10 +24,17 @@ const lineLimits = Object.entries(sources)
   .flatMap(([key, value]) => [JSON.stringify(key), value])
   .join(" ");
 
+const zeroPattern = (names) =>
+  JSON.stringify(`^(${names.map(escapeRegex).join("|")})$`);
+
 const block = `{{- /* BEGIN GENERATED DIAGNOSTICS: scripts/generate-diagnostics.mjs */ -}}
   {{- $messages := dict ${dict} -}}
   {{- $operationValid := regexMatch ${JSON.stringify(`^(${diagnosticOperations.map(escapeRegex).join("|")})$`)} (toString .diagnosticOperation) -}}
   {{- if $operationValid -}}{{- $_ := set $o "operation" .diagnosticOperation -}}{{- end -}}
+  {{- if or
+    (and (eq (toString .event) "zero_query_error") (eq (toString .diagnosticOperation) "zero.query") (regexMatch ${zeroPattern(diagnosticZeroQuerySchema.options)} (toString .zeroAction)))
+    (and (regexMatch "^(zero_mutation_error|mutation_database_error)$" (toString .event)) (eq (toString .diagnosticOperation) "zero.mutate") (regexMatch ${zeroPattern(diagnosticZeroMutationSchema.options)} (toString .zeroAction)))
+  -}}{{- $_ := set $o "zeroAction" .zeroAction -}}{{- end -}}
   {{- if and (hasKey $messages (toString .diagnosticCode)) $operationValid -}}
     {{- $_ := set $o "errorCode" .diagnosticCode -}}
     {{- $_ := set $o "operation" .diagnosticOperation -}}

@@ -18,6 +18,19 @@ The three review layers are:
 3. [Read-only agent access](./reader.md): bounded, cited and locally audited
    searches using a separate tenant-scoped read token.
 
+## Grafana dashboard
+
+Import the [Home Hub operations dashboard](../../deploy/observability/dashboard.json)
+in the personal Grafana stack (Loki datasource UID `grafanacloud-logs`), replacing
+the existing dashboard with the same UID if updating it. **Recent production
+activity** hides successful `/api/health` and `/api/ready` probes only. Failed
+probes remain visible, and Explore and MCP still have access to the full retained
+log stream. Counts and timings are sampled from collected logs, not uptime.
+
+For diagnostics updates, update the local reader before activating the reviewed
+Alloy config so it recognizes new event names. Importing the dashboard is a
+separate Grafana action; it does not change logging or ingestion.
+
 `bash scripts/verify-operational-logs.sh` manually tests real pinned Alloy/Loki,
 actual source-emitted failures and Docker syslog, simultaneous normal/error
 floods, plus the real MCP protocol. It uses disposable owned resources/fake

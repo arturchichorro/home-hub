@@ -1,4 +1,7 @@
-import type { Diagnostic } from "@home-hub/shared/diagnostics";
+import {
+  type Diagnostic,
+  diagnosticZeroMutationSchema,
+} from "@home-hub/shared/diagnostics";
 import { handleMutateRequest } from "@rocicorp/zero/server";
 import type { Context } from "hono";
 import type { AuthEnv } from "../../auth/bearer-auth";
@@ -24,12 +27,13 @@ export function createZeroMutateRoute({
     const userId = c.get("userId");
     const reported = new Set<string>();
     const report = (
-      diagnostic: Diagnostic & { code?: string },
+      diagnostic: Diagnostic & { code?: string; zeroAction?: string },
       event: string,
     ) => {
       const key = JSON.stringify([
         diagnostic.errorCode,
         diagnostic.code,
+        diagnostic.zeroAction,
         diagnostic.locations,
       ]);
 
@@ -66,8 +70,12 @@ export function createZeroMutateRoute({
               error,
               "HH_MUTATION_REJECTED",
             );
+            const zeroAction = diagnosticZeroMutationSchema.safeParse(name);
             report(
-              diagnostic,
+              {
+                ...diagnostic,
+                ...(zeroAction.success ? { zeroAction: zeroAction.data } : {}),
+              },
               diagnostic.code
                 ? "mutation_database_error"
                 : "zero_mutation_error",

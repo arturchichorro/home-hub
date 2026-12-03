@@ -1,8 +1,15 @@
+import {
+  diagnosticZeroMutationSchema,
+  diagnosticZeroQuerySchema,
+} from "@home-hub/shared/diagnostics";
+import { queries } from "@home-hub/shared/zero/queries";
+import { getMutator, getQuery } from "@rocicorp/zero";
 import type { TransactionProviderHooks } from "@rocicorp/zero/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { signAccessToken } from "../../auth/access-token";
 import type { ZeroDbProvider } from "../db-provider";
+import { serverMutators } from "../server-mutators";
 import { createZeroRoutes } from "./index";
 
 const jwtSecret = "test-jwt-secret";
@@ -150,6 +157,72 @@ function postQuery(input: {
 }
 
 describe("Zero routes", () => {
+  it("only allowlists names of registered queries and mutations for export", () => {
+    for (const name of diagnosticZeroQuerySchema.options) {
+      expect(getQuery(queries, name), name).toBeDefined();
+    }
+    for (const name of diagnosticZeroMutationSchema.options) {
+      expect(getMutator(serverMutators, name), name).toBeDefined();
+    }
+  });
+
+  it.each([
+    ["calendar.habit", "calendar.habit"],
+    ["calendar.privateCustomerName", undefined],
+  ])(
+    "logs only a safe action for a failed mutation: %s",
+    async (name, action) => {
+      const { dbProvider } = createMutationTestProvider({
+        membershipExists: false,
+      });
+      const error = vi.fn();
+      const app = createZeroRoutes({
+        dbProvider,
+        jwtSecret,
+        logger: { error, info: vi.fn() },
+      });
+      const request = createMutationRequest();
+      const response = await app.request(
+        "/mutate?schema=zero_0&appID=home-hub",
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${createAccessToken()}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            ...request,
+            mutations: request.mutations.map((m) => ({
+              ...m,
+              name,
+              args: [
+                {
+                  householdId,
+                  itemId,
+                  timeZone: "UTC",
+                  habitId: null,
+                  optimisticTimestamp: 0,
+                  privateNote: "private-mutation-argument",
+                },
+              ],
+            })),
+          }),
+        },
+      );
+      expect(response.status).toBe(200);
+      expect(error).toHaveBeenCalledOnce();
+      const record = error.mock.calls[0]?.[0];
+      expect(record).toMatchObject({
+        event: "zero_mutation_error",
+        operation: "zero.mutate",
+      });
+      expect(record.zeroAction).toBe(action);
+      expect(JSON.stringify(record)).not.toMatch(
+        /private-mutation-argument|privateCustomerName/,
+      );
+      expect(JSON.stringify(record)).not.toContain(householdId);
+    },
+  );
   it("rejects the retired bulk log writer before touching archived measurements", async () => {
     const provider = createMutationTestProvider();
     const app = createZeroRoutes({
@@ -282,7 +355,12 @@ describe("Zero routes", () => {
   });
 
   it("returns an application error for an invalid household ID", async () => {
-    const app = createZeroRoutes({ dbProvider, jwtSecret });
+    const error = vi.fn();
+    const app = createZeroRoutes({
+      dbProvider,
+      jwtSecret,
+      logger: { error, info: vi.fn() },
+    });
 
     const response = await postQuery({
       app,
@@ -303,10 +381,22 @@ describe("Zero routes", () => {
         },
       ],
     });
+    expect(error).toHaveBeenCalledWith(
+      expect.objectContaining({
+        zeroAction: "lists.byHousehold",
+        operation: "zero.query",
+      }),
+    );
+    expect(JSON.stringify(error.mock.calls)).not.toContain("not-a-uuid");
   });
 
   it("returns an application error for an unknown query", async () => {
-    const app = createZeroRoutes({ dbProvider, jwtSecret });
+    const error = vi.fn();
+    const app = createZeroRoutes({
+      dbProvider,
+      jwtSecret,
+      logger: { error, info: vi.fn() },
+    });
 
     const response = await postQuery({
       app,
@@ -327,6 +417,8 @@ describe("Zero routes", () => {
         },
       ],
     });
+    expect(error).toHaveBeenCalledOnce();
+    expect(JSON.stringify(error.mock.calls)).not.toContain("lists.unknown");
   });
 
   it("rejects an unauthenticated mutation request before using the database provider", async () => {

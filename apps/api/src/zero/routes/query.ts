@@ -1,3 +1,4 @@
+import { diagnosticZeroQuerySchema } from "@home-hub/shared/diagnostics";
 import { queries } from "@home-hub/shared/zero/queries";
 import { schema } from "@home-hub/shared/zero/schema";
 import { mustGetQuery } from "@rocicorp/zero";
@@ -26,11 +27,13 @@ export function createZeroQueryRoute(
         try {
           return mustGetQuery(queries, name).fn({ args, ctx: { userId } });
         } catch (error) {
+          const zeroAction = diagnosticZeroQuerySchema.safeParse(name);
           logger.error({
             event: "zero_query_error",
             requestId: c.get("requestId"),
             level: "error",
             ...diagnosticFor("zero.query", error),
+            ...(zeroAction.success ? { zeroAction: zeroAction.data } : {}),
           });
 
           throw error;

@@ -254,6 +254,64 @@ describe("bounded read-only log queries", () => {
 });
 
 describe("source diagnostic contract", () => {
+  it("supports named operation filters without returning unapproved action strings", async () => {
+    const record = { event: "zero_mutation_error", operation: "zero.mutate" };
+    const { reader, fetcher } = fixture(
+      body([
+        JSON.stringify({ ...record, zeroAction: "calendar.habit" }),
+        JSON.stringify({ ...record, zeroAction: "calendar.privateUserName" }),
+        JSON.stringify({ ...record, zeroAction: "calendar.habitAttachment" }),
+      ]),
+    );
+    const result = await reader.search({
+      ...input,
+      zeroAction: "calendar.habit",
+    });
+    expect(
+      new URL(String(fetcher.mock.calls[0]?.[0])).searchParams.get("query"),
+    ).toContain('| zeroAction="calendar.habit"');
+    expect(
+      result.entries.filter((entry) => entry.record.zeroAction),
+    ).toHaveLength(1);
+    expect(JSON.stringify(result.entries)).not.toMatch(
+      /privateUserName|habitAttachment/,
+    );
+    expect(
+      searchSchema.safeParse({
+        ...input,
+        zeroAction: "calendar.privateUserName",
+      }).success,
+    ).toBe(false);
+  });
+
+  it.each([
+    "zero_client_inactive",
+    "zero_query_unauthorized",
+    "zero_connection_auth_failed",
+  ])(
+    "retains safe Zero warning category %s without dependency prose",
+    async (event) => {
+      const { reader } = fixture(
+        body(
+          [
+            JSON.stringify({
+              event,
+              severity: "warn",
+              errorBody: { message: "private message" },
+            }),
+          ],
+          { service: "zero-cache" },
+        ),
+      );
+      const result = await reader.search({
+        ...input,
+        services: ["zero-cache"],
+        event,
+      });
+      expect(result.entries[0]?.record).toEqual({ event, severity: "warn" });
+    },
+  );
+
   it("retains error codes, operations and validated locations, deriving messages from the catalogue", async () => {
     const record = {
       event: "http_request",
