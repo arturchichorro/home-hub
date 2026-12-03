@@ -36,7 +36,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "**Counts are from collected logs, not exact traffic or uptime.** Sampling and collector downtime can leave gaps; zero means no matching entries arrived. Latency uses logged API timings only. Zero/PostgreSQL warnings may not include a message after privacy filtering."
+        "content": "**Saved changes** shows approved committed actions, not page views or a per-person audit. Routine network and health successes are in Explore. Counts are sampled logs, not exact traffic or uptime; zero means no matching entries arrived."
       }
     },
     {
@@ -280,6 +280,84 @@
       }
     },
     {
+      "id": 10,
+      "title": "Saved changes",
+      "description": "Named writes that Zero accepted after commit. This feed is sampled and may include idempotent saves; it is not an audit trail.",
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 12,
+        "h": 10
+      },
+      "type": "logs",
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{app=\"home-hub\",environment=\"production\",service=\"api\"} | json | event=\"zero_mutation_succeeded\" | zeroActionLabel!=\"\" | line_format \"{{.zeroActionLabel}}\"",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "legendFormat": "",
+          "maxLines": 100
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "showCommonLabels": false,
+        "wrapLogMessage": true,
+        "enableLogDetails": true,
+        "sortOrder": "Descending",
+        "dedupStrategy": "none"
+      }
+    },
+    {
+      "id": 8,
+      "title": "Problems and warnings",
+      "description": "Failed writes, warnings, errors and HTTP 4xx/5xx responses, including failed readiness probes. Expand a row for safe diagnostic fields.",
+      "gridPos": {
+        "x": 12,
+        "y": 7,
+        "w": 12,
+        "h": 10
+      },
+      "type": "logs",
+      "datasource": {
+        "type": "loki",
+        "uid": "grafanacloud-logs"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{app=\"home-hub\",environment=\"production\"} | json severity=\"severity\", status=\"status\" | (severity=~\"warn|error|fatal\" or status=~\"[45][0-9][0-9]\") | label_format level=severity",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "grafanacloud-logs"
+          },
+          "editorMode": "code",
+          "legendFormat": "",
+          "maxLines": 100
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "showCommonLabels": false,
+        "wrapLogMessage": true,
+        "enableLogDetails": true,
+        "sortOrder": "Descending",
+        "dedupStrategy": "none"
+      }
+    },
+    {
       "id": 6,
       "title": "API traffic by status",
       "description": "Observed responses per graph interval, grouped by HTTP status code. Gaps are no observations, not proof of no traffic.",
@@ -290,7 +368,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 7,
+        "y": 17,
         "w": 12,
         "h": 8
       },
@@ -349,7 +427,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 7,
+        "y": 17,
         "w": 12,
         "h": 8
       },
@@ -393,52 +471,13 @@
       }
     },
     {
-      "id": 8,
-      "title": "Errors and warnings",
-      "description": "Most recent warnings, errors and fatal entries across services. Expand a row to see safe fields such as request ID, error code and operation when available.",
-      "gridPos": {
-        "x": 0,
-        "y": 15,
-        "w": 12,
-        "h": 9
-      },
-      "type": "logs",
-      "datasource": {
-        "type": "loki",
-        "uid": "grafanacloud-logs"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "{app=\"home-hub\",environment=\"production\"} | json severity=\"severity\" | severity=~\"warn|error|fatal\" | label_format level=severity",
-          "queryType": "range",
-          "datasource": {
-            "type": "loki",
-            "uid": "grafanacloud-logs"
-          },
-          "editorMode": "code",
-          "legendFormat": "",
-          "maxLines": 100
-        }
-      ],
-      "options": {
-        "showTime": true,
-        "showLabels": false,
-        "showCommonLabels": false,
-        "wrapLogMessage": true,
-        "enableLogDetails": true,
-        "sortOrder": "Descending",
-        "dedupStrategy": "none"
-      }
-    },
-    {
       "id": 9,
       "title": "Deploys and backups",
       "description": "Lifecycle events from the host, including completion, failure and revision where provided. Uses a 7-day window by default, since backups run weekly.",
       "gridPos": {
-        "x": 12,
-        "y": 15,
-        "w": 12,
+        "x": 0,
+        "y": 25,
+        "w": 24,
         "h": 9
       },
       "type": "logs",
@@ -470,45 +509,6 @@
         "dedupStrategy": "none"
       },
       "timeFrom": "7d"
-    },
-    {
-      "id": 10,
-      "title": "Recent production activity",
-      "description": "Hides successful health and readiness probes from this feed only. Failed probes are kept. Use Explore for all logs or specific services.",
-      "gridPos": {
-        "x": 0,
-        "y": 24,
-        "w": 24,
-        "h": 11
-      },
-      "type": "logs",
-      "datasource": {
-        "type": "loki",
-        "uid": "grafanacloud-logs"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "{app=\"home-hub\",environment=\"production\"} | json hh_probe=\"operation\", hh_status=\"status\" | (hh_probe !~ \"http[.]health|database[.]readiness\" or hh_status !~ \"2[0-9][0-9]\") | drop hh_probe, hh_status",
-          "queryType": "range",
-          "datasource": {
-            "type": "loki",
-            "uid": "grafanacloud-logs"
-          },
-          "editorMode": "code",
-          "legendFormat": "",
-          "maxLines": 100
-        }
-      ],
-      "options": {
-        "showTime": true,
-        "showLabels": false,
-        "showCommonLabels": false,
-        "wrapLogMessage": true,
-        "enableLogDetails": true,
-        "sortOrder": "Descending",
-        "dedupStrategy": "none"
-      }
     }
   ]
 }

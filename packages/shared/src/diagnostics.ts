@@ -72,28 +72,49 @@ export const diagnosticOperations = [
 
 // Only reviewed, code-owned names may leave the request boundary. A Zero
 // protocol name is client-supplied; a syntactically valid string is not safe.
-export const diagnosticZeroMutationSchema = z.enum([
-  "attachments.remove",
-  "calendar.create",
-  "calendar.update",
-  "calendar.delete",
-  "calendar.habit",
-  "contacts.profile",
-  "contacts.entry",
-  "documents.update",
-  "documents.delete",
-  "habits.archive",
-  "habits.linkWorkouts",
-  "habits.setCompleted",
-  "habits.updateEntryNote",
-  "households.setModule",
-  "lists.setItemStatus",
-  "training.saveSet",
-  "training.removeSet",
-  "training.removeExercise",
-  "training.update",
-  "training.delete",
-]);
+export const diagnosticZeroMutationLabels = {
+  "attachments.remove": "Removed attachment",
+  "calendar.create": "Created calendar item",
+  "calendar.update": "Saved calendar item",
+  "calendar.delete": "Deleted calendar item",
+  "calendar.habit": "Saved calendar habit attachment",
+  "calendar.person": "Saved calendar people",
+  "contacts.profile": "Saved contact profile",
+  "contacts.entry": "Saved contact entry",
+  "documents.update": "Saved document details",
+  "documents.delete": "Deleted document",
+  "habits.create": "Created habit",
+  "habits.archive": "Archived habit",
+  "habits.linkWorkouts": "Saved habit workout links",
+  "habits.setCompleted": "Saved habit completion",
+  "habits.updateEntryNote": "Saved daily habit note",
+  "households.setModule": "Saved household module setting",
+  "lists.create": "Created list",
+  "lists.rename": "Renamed list",
+  "lists.delete": "Deleted list",
+  "lists.addItem": "Added list item",
+  "lists.renameItem": "Renamed list item",
+  "lists.setItemStatus": "Saved list item status",
+  "recipes.create": "Created recipe",
+  "recipes.update": "Saved recipe",
+  "recipes.delete": "Deleted recipe",
+  "recipes.addCookLog": "Logged cooked recipe",
+  "recipes.updateCookLog": "Saved cooking note",
+  "recipes.deleteCookLog": "Deleted cooking log entry",
+  "training.saveSet": "Saved workout set",
+  "training.removeSet": "Removed workout set",
+  "training.removeExercise": "Removed logged exercise",
+  "training.update": "Saved training session details",
+  "training.delete": "Deleted training session",
+  "workouts.create": "Created workout template",
+  "workouts.update": "Saved workout template",
+} as const;
+
+export const diagnosticZeroMutationSchema = z.enum(
+  Object.keys(diagnosticZeroMutationLabels) as Array<
+    keyof typeof diagnosticZeroMutationLabels
+  >,
+);
 
 export const diagnosticZeroQuerySchema = z.enum([
   "calendar.item",

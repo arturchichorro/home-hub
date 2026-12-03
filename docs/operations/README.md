@@ -22,10 +22,12 @@ The three review layers are:
 
 Import the [Home Hub operations dashboard](../../deploy/observability/dashboard.json)
 in the personal Grafana stack (Loki datasource UID `grafanacloud-logs`), replacing
-the existing dashboard with the same UID if updating it. **Recent production
-activity** hides successful `/api/health` and `/api/ready` probes only. Failed
-probes remain visible, and Explore and MCP still have access to the full retained
-log stream. Counts and timings are sampled from collected logs, not uptime.
+the existing dashboard with the same UID if updating it. **Saved changes**
+shows plain labels for sampled, allowlisted writes Zero accepted. **Problems and
+warnings** shows failures (including failed probes), errors and warnings.
+Successful health checks and generic informational lines stay out of these
+feeds; Explore and MCP retain access to all collected logs. This is neither a
+per-person activity history nor an uptime report.
 
 For diagnostics updates, update the local reader before activating the reviewed
 Alloy config so it recognizes new event names. Importing the dashboard is a

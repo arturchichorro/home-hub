@@ -60,8 +60,11 @@ export function createZeroMutateRoute({
       request: c.req.raw,
       userID: userId,
 
-      handler: (transact) =>
-        transact(async (tx, name, args) => {
+      handler: async (transact, mutation) => {
+        const zeroAction = diagnosticZeroMutationSchema.safeParse(
+          mutation.name,
+        );
+        const receipt = await transact(async (tx, name, args) => {
           try {
             return await mutateWithHabitWorkouts(tx, userId, name, args);
           } catch (error) {
@@ -70,7 +73,6 @@ export function createZeroMutateRoute({
               error,
               "HH_MUTATION_REJECTED",
             );
-            const zeroAction = diagnosticZeroMutationSchema.safeParse(name);
             report(
               {
                 ...diagnostic,
@@ -83,7 +85,22 @@ export function createZeroMutateRoute({
 
             throw error;
           }
-        }),
+        });
+
+        // transact resolves after commit. Its per-mutation receipt distinguishes
+        // new successes from application errors and already-processed retries.
+        if (zeroAction.success && !("error" in receipt.result)) {
+          logger.info({
+            event: "zero_mutation_succeeded",
+            operation: "zero.mutate",
+            level: "info",
+            zeroAction: zeroAction.data,
+            requestId: c.get("requestId"),
+          });
+        }
+
+        return receipt;
+      },
     });
 
     return c.json(response);

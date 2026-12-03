@@ -254,6 +254,30 @@ describe("bounded read-only log queries", () => {
 });
 
 describe("source diagnostic contract", () => {
+  it("reconstructs the saved-action label from the closed catalogue", async () => {
+    const { reader } = fixture(
+      body([
+        JSON.stringify({
+          event: "zero_mutation_succeeded",
+          operation: "zero.mutate",
+          zeroAction: "calendar.habit",
+          zeroActionLabel: "private injected label",
+          args: ["private argument"],
+        }),
+      ]),
+    );
+    const result = await reader.search({
+      ...input,
+      event: "zero_mutation_succeeded",
+    });
+    expect(result.entries[0]?.record).toEqual({
+      event: "zero_mutation_succeeded",
+      operation: "zero.mutate",
+      zeroAction: "calendar.habit",
+      zeroActionLabel: "Saved calendar habit attachment",
+    });
+  });
+
   it("supports named operation filters without returning unapproved action strings", async () => {
     const record = { event: "zero_mutation_error", operation: "zero.mutate" };
     const { reader, fetcher } = fixture(

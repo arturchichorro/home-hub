@@ -6,6 +6,7 @@ import { diagnosticSources as sources } from "../packages/shared/src/diagnostic-
 import {
   diagnosticMessages,
   diagnosticOperations,
+  diagnosticZeroMutationLabels,
   diagnosticZeroMutationSchema,
   diagnosticZeroQuerySchema,
 } from "../packages/shared/src/diagnostics.ts";
@@ -17,6 +18,10 @@ const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const locationsPattern = `^(${Object.keys(sources).map(escapeRegex).join("|")}):[1-9][0-9]{0,6}:[1-9][0-9]{0,3}$`;
 
 const dict = Object.entries(diagnosticMessages)
+  .flatMap(([key, value]) => [JSON.stringify(key), JSON.stringify(value)])
+  .join(" ");
+
+const zeroMutationLabels = Object.entries(diagnosticZeroMutationLabels)
   .flatMap(([key, value]) => [JSON.stringify(key), JSON.stringify(value)])
   .join(" ");
 
@@ -35,6 +40,13 @@ const block = `{{- /* BEGIN GENERATED DIAGNOSTICS: scripts/generate-diagnostics.
     (and (eq (toString .event) "zero_query_error") (eq (toString .diagnosticOperation) "zero.query") (regexMatch ${zeroPattern(diagnosticZeroQuerySchema.options)} (toString .zeroAction)))
     (and (regexMatch "^(zero_mutation_error|mutation_database_error)$" (toString .event)) (eq (toString .diagnosticOperation) "zero.mutate") (regexMatch ${zeroPattern(diagnosticZeroMutationSchema.options)} (toString .zeroAction)))
   -}}{{- $_ := set $o "zeroAction" .zeroAction -}}{{- end -}}
+  {{- if eq (toString .event) "zero_mutation_succeeded" -}}
+    {{- $zeroLabels := dict ${zeroMutationLabels} -}}
+    {{- if and (eq (toString .diagnosticOperation) "zero.mutate") (hasKey $zeroLabels (toString .zeroAction)) -}}
+      {{- $_ := set $o "zeroAction" .zeroAction -}}
+      {{- $_ := set $o "zeroActionLabel" (get $zeroLabels .zeroAction) -}}
+    {{- else -}}{{- $_ := set $o "event" "operational_log" -}}{{- end -}}
+  {{- end -}}
   {{- if and (hasKey $messages (toString .diagnosticCode)) $operationValid -}}
     {{- $_ := set $o "errorCode" .diagnosticCode -}}
     {{- $_ := set $o "operation" .diagnosticOperation -}}

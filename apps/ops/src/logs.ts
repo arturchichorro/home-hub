@@ -4,6 +4,7 @@ import {
   diagnosticLocationsSchema,
   diagnosticMessages,
   diagnosticOperationSchema,
+  diagnosticZeroMutationLabels,
   diagnosticZeroMutationSchema,
   diagnosticZeroQuerySchema,
 } from "@home-hub/shared/diagnostics";
@@ -24,6 +25,7 @@ const events = [
   "mutation_database_error",
   "zero_query_error",
   "zero_mutation_error",
+  "zero_mutation_succeeded",
   "server_started",
   "shutdown_started",
   "shutdown_completed",
@@ -159,6 +161,11 @@ const recordSchema = z
   })
   .refine((record) => !record.errorCode || !!record.operation)
   .transform(({ zeroAction, ...record }) => {
+    const saved =
+      record.event === "zero_mutation_succeeded" &&
+      record.operation === "zero.mutate"
+        ? diagnosticZeroMutationSchema.safeParse(zeroAction)
+        : undefined;
     const actionSchema =
       record.event === "zero_query_error" && record.operation === "zero.query"
         ? diagnosticZeroQuerySchema
@@ -172,6 +179,12 @@ const recordSchema = z
     return {
       ...record,
       ...(action?.success ? { zeroAction: action.data } : {}),
+      ...(saved?.success
+        ? {
+            zeroAction: saved.data,
+            zeroActionLabel: diagnosticZeroMutationLabels[saved.data],
+          }
+        : {}),
       ...(record.errorCode
         ? { diagnosticMessage: diagnosticMessages[record.errorCode] }
         : {}),

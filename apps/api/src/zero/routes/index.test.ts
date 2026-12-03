@@ -31,9 +31,11 @@ afterEach(() => {
 function createMutationTestProvider({
   membershipExists = true,
   moduleEnabled = true,
+  lastMutationID = 1,
 }: {
   membershipExists?: boolean;
   moduleEnabled?: boolean;
+  lastMutationID?: number;
 } = {}) {
   const results: unknown[] = !membershipExists
     ? [undefined]
@@ -60,7 +62,7 @@ function createMutationTestProvider({
     run,
   };
   const hooks: TransactionProviderHooks = {
-    updateClientMutationID: vi.fn(async () => ({ lastMutationID: 1 })),
+    updateClientMutationID: vi.fn(async () => ({ lastMutationID })),
 
     writeMutationResult: vi.fn(async () => undefined),
 
@@ -157,6 +159,77 @@ function postQuery(input: {
 }
 
 describe("Zero routes", () => {
+  it.each(["committed", "rolled back", "already processed"] as const)(
+    "reports a saved action only after commit: %s",
+    async (outcome) => {
+      const fixture = createMutationTestProvider({
+        lastMutationID: outcome === "already processed" ? 2 : 1,
+      });
+      const info = vi.fn();
+      const transaction = fixture.transaction.getMockImplementation();
+      if (!transaction) {
+        throw Error("Missing test transaction");
+      }
+
+      fixture.transaction.mockImplementationOnce(async (callback) => {
+        const receipt = await transaction(callback);
+        expect(info).not.toHaveBeenCalled();
+
+        if (outcome === "rolled back") {
+          throw Object.assign(new Error("Private commit failure"), {
+            code: "40001",
+          });
+        }
+
+        return receipt;
+      });
+      const app = createZeroRoutes({
+        dbProvider: fixture.dbProvider,
+        jwtSecret,
+        logger: { info, error: vi.fn() },
+      });
+      const response = await app.request(
+        "/mutate?schema=zero_0&appID=home-hub",
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${createAccessToken()}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(createMutationRequest()),
+        },
+      );
+      expect(response.status).toBe(200);
+      const body = await response.json();
+
+      if (outcome === "committed") {
+        expect(body).toMatchObject({ mutations: [{ result: {} }] });
+        expect(info).toHaveBeenCalledExactlyOnceWith({
+          event: "zero_mutation_succeeded",
+          operation: "zero.mutate",
+          level: "info",
+          zeroAction: "lists.setItemStatus",
+          requestId: undefined,
+        });
+        expect(JSON.stringify(info.mock.calls)).not.toMatch(
+          new RegExp(`${householdId}|${itemId}|${userId}|crossed|test-client`),
+        );
+      } else {
+        expect(body).toMatchObject({
+          mutations: [
+            {
+              result: {
+                error:
+                  outcome === "already processed" ? "alreadyProcessed" : "app",
+              },
+            },
+          ],
+        });
+        expect(info).not.toHaveBeenCalled();
+      }
+    },
+  );
+
   it("only allowlists names of registered queries and mutations for export", () => {
     for (const name of diagnosticZeroQuerySchema.options) {
       expect(getQuery(queries, name), name).toBeDefined();

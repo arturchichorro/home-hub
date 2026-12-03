@@ -27,7 +27,10 @@ async function send(tag: string, payload: unknown) {
     ),
   );
 }
-async function logs(expression = '{app="home-hub",environment="production"}') {
+async function logs(
+  expression = '{app="home-hub",environment="production"}',
+  rawLines = false,
+) {
   const query = new URLSearchParams({
     query: expression,
     start: String(BigInt(Date.now() - 300_000) * 1_000_000n),
@@ -47,7 +50,7 @@ async function logs(expression = '{app="home-hub",environment="production"}') {
       stream.values.map(([timestamp, line]) => ({
         labels: stream.stream,
         timestamp,
-        record: JSON.parse(line),
+        record: rawLines ? line : JSON.parse(line),
       })),
   );
 }
@@ -153,6 +156,20 @@ try {
       operation: "zero.mutate",
       zeroAction: "calendar.delete",
     });
+    for (const zeroAction of [
+      "calendar.habit",
+      "training.saveSet",
+      `calendar.${secret}`,
+    ]) {
+      await send("hh-api", {
+        event: "zero_mutation_succeeded",
+        operation: "zero.mutate",
+        level: "info",
+        zeroAction,
+        zeroActionLabel: secret,
+        privateArgs: secret,
+      });
+    }
     await send("hh-web", {
       level: "error",
       msg: secret,
@@ -197,7 +214,9 @@ try {
     );
     assert(!JSON.stringify(diagnostic).includes("999999"));
     const actionEntries = entries.filter(
-      (entry: { record: { zeroAction?: string } }) => entry.record.zeroAction,
+      (entry: { record: { zeroAction?: string; event: string } }) =>
+        entry.record.zeroAction &&
+        entry.record.event !== "zero_mutation_succeeded",
     );
     assert.deepEqual(
       actionEntries.map(
@@ -226,11 +245,19 @@ try {
       ),
     );
     const feedPanel = dashboard.panels.find(
-      (panel: { title: string }) =>
-        panel.title === "Recent production activity",
+      (panel: { title: string }) => panel.title === "Saved changes",
     );
     assert(feedPanel);
-    const feed = await logs(feedPanel.targets[0].expr);
+    const feed = await logs(feedPanel.targets[0].expr, true);
+    assert.deepEqual(
+      feed.map((entry: { record: string }) => entry.record).sort(),
+      ["Saved calendar habit attachment", "Saved workout set"],
+    );
+    const problemsPanel = dashboard.panels.find(
+      (panel: { title: string }) => panel.title === "Problems and warnings",
+    );
+    assert(problemsPanel);
+    const problems = await logs(problemsPanel.targets[0].expr);
     const observed = (
       rows: typeof entries,
       operation: string,
@@ -243,15 +270,16 @@ try {
       );
     assert(observed(entries, "http.health", "200"));
     assert(observed(entries, "database.readiness", "204"));
-    assert(!observed(feed, "http.health", "200"));
-    assert(!observed(feed, "database.readiness", "204"));
-    assert(observed(feed, "http.health", "502"));
-    assert(observed(feed, "database.readiness", "503"));
-    assert(observed(feed, "auth.refresh", "200"));
+    assert(observed(entries, "auth.refresh", "200"));
+    assert(!observed(problems, "http.health", "200"));
+    assert(!observed(problems, "database.readiness", "204"));
+    assert(!observed(problems, "auth.refresh", "200"));
+    assert(observed(problems, "http.health", "502"));
+    assert(observed(problems, "database.readiness", "503"));
     assert(
-      feed.some(
+      problems.some(
         (entry: { record: { event: string } }) =>
-          entry.record.event === "deployment_succeeded",
+          entry.record.event === "zero_query_unauthorized",
       ),
     );
     assert(
