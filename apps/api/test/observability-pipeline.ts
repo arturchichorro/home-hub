@@ -27,9 +27,12 @@ async function send(tag: string, payload: unknown) {
     ),
   );
 }
-async function logs() {
+async function logs(
+  expression = '{app="home-hub",environment="production"}',
+  rawLines = false,
+) {
   const query = new URLSearchParams({
-    query: '{app="home-hub",environment="production"}',
+    query: expression,
     start: String(BigInt(Date.now() - 300_000) * 1_000_000n),
     end: String(BigInt(Date.now()) * 1_000_000n),
     limit: "200",
@@ -47,7 +50,7 @@ async function logs() {
       stream.values.map(([timestamp, line]) => ({
         labels: stream.stream,
         timestamp,
-        record: JSON.parse(line),
+        record: rawLines ? line : JSON.parse(line),
       })),
   );
 }
@@ -83,6 +86,7 @@ try {
         event: "http_request",
         status: 502,
         method: "GET",
+        operation: "http.health",
         route: "/api/health",
         revision,
         requestId: "247db701-6b85-42f9-b09d-aa39784bf1ca",
@@ -110,6 +114,62 @@ try {
         'Cannot replicate table "training_sessions" without a PRIMARY KEY or UNIQUE INDEX',
       privateArgs: secret,
     });
+    await send("hh-zero-cache", {
+      level: "WARN",
+      message: `closing connection with error ${secret}`,
+      errorBody: { message: "Client inactivity", privateArgs: secret },
+    });
+    for (const source of ["transform", "push"]) {
+      await send("hh-zero-cache", {
+        level: "WARN",
+        message: "fetch from API server returned non-OK status",
+        source,
+        status: 401,
+        bodyPreview: secret,
+      });
+    }
+    await send("hh-zero-cache", {
+      level: "WARN",
+      message: `Connection auth failed; invalidating connection ${secret}`,
+    });
+    for (const [operation, status] of [
+      ["http.health", 200],
+      ["database.readiness", 204],
+      ["database.readiness", 503],
+      ["auth.refresh", 200],
+    ]) {
+      await send("hh-api", { event: "http_request", operation, status });
+    }
+    await send("hh-api", {
+      event: "zero_mutation_error",
+      operation: "zero.mutate",
+      zeroAction: "calendar.habit",
+      args: [{ title: secret }],
+    });
+    await send("hh-api", {
+      event: "zero_mutation_error",
+      operation: "zero.mutate",
+      zeroAction: `calendar.${secret}`,
+    });
+    await send("hh-api", {
+      event: "http_request",
+      operation: "zero.mutate",
+      zeroAction: "calendar.delete",
+    });
+    for (const zeroAction of [
+      "calendar.habit",
+      "training.saveSet",
+      `calendar.${secret}`,
+    ]) {
+      await send("hh-api", {
+        event: "zero_mutation_succeeded",
+        operation: "zero.mutate",
+        level: "info",
+        zeroAction,
+        zeroActionLabel: secret,
+        privateArgs: secret,
+      });
+    }
     await send("hh-web", {
       level: "error",
       msg: secret,
@@ -123,6 +183,9 @@ try {
       "http_request",
       "postgres_error",
       "zero_replica_missing_key",
+      "zero_client_inactive",
+      "zero_query_unauthorized",
+      "zero_connection_auth_failed",
       "operational_log",
       "deployment_succeeded",
       "deployment_failed",
@@ -150,6 +213,75 @@ try {
       ),
     );
     assert(!JSON.stringify(diagnostic).includes("999999"));
+    const actionEntries = entries.filter(
+      (entry: { record: { zeroAction?: string; event: string } }) =>
+        entry.record.zeroAction &&
+        entry.record.event !== "zero_mutation_succeeded",
+    );
+    assert.deepEqual(
+      actionEntries.map(
+        (entry: { record: { zeroAction: string } }) => entry.record.zeroAction,
+      ),
+      ["calendar.habit"],
+    );
+    const unauthorized = entries.filter(
+      (entry: { record: { event: string } }) =>
+        entry.record.event === "zero_query_unauthorized",
+    );
+    assert.equal(
+      unauthorized.length,
+      1,
+      "Only query 401 should be classified as query unauthorized",
+    );
+    assert.equal(unauthorized[0].record.status, "401");
+
+    const dashboard = JSON.parse(
+      await readFile(
+        new URL(
+          "../../../deploy/observability/dashboard.json",
+          import.meta.url,
+        ),
+        "utf8",
+      ),
+    );
+    const feedPanel = dashboard.panels.find(
+      (panel: { title: string }) => panel.title === "Saved changes",
+    );
+    assert(feedPanel);
+    const feed = await logs(feedPanel.targets[0].expr, true);
+    assert.deepEqual(
+      feed.map((entry: { record: string }) => entry.record).sort(),
+      ["Saved calendar habit attachment", "Saved workout set"],
+    );
+    const problemsPanel = dashboard.panels.find(
+      (panel: { title: string }) => panel.title === "Problems and warnings",
+    );
+    assert(problemsPanel);
+    const problems = await logs(problemsPanel.targets[0].expr);
+    const observed = (
+      rows: typeof entries,
+      operation: string,
+      status: string,
+    ) =>
+      rows.some(
+        (entry: { record: { operation?: string; status?: string } }) =>
+          entry.record.operation === operation &&
+          entry.record.status === status,
+      );
+    assert(observed(entries, "http.health", "200"));
+    assert(observed(entries, "database.readiness", "204"));
+    assert(observed(entries, "auth.refresh", "200"));
+    assert(!observed(problems, "http.health", "200"));
+    assert(!observed(problems, "database.readiness", "204"));
+    assert(!observed(problems, "auth.refresh", "200"));
+    assert(observed(problems, "http.health", "502"));
+    assert(observed(problems, "database.readiness", "503"));
+    assert(
+      problems.some(
+        (entry: { record: { event: string } }) =>
+          entry.record.event === "zero_query_unauthorized",
+      ),
+    );
     assert(
       entries.some(
         (entry: { record: { status: string } }) =>
@@ -158,8 +290,14 @@ try {
       "Real Docker syslog driver did not reach collector",
     );
     assert(
-      !entries.some((entry: { record: { status: string } }) =>
-        ["401", "402"].includes(entry.record.status),
+      !entries.some(
+        (entry: { record: { status: string } }) =>
+          entry.record.status === "402" ||
+          (entry.record.status === "401" &&
+            !(
+              "event" in entry.record &&
+              entry.record.event === "zero_query_unauthorized"
+            )),
       ),
     );
     const failed = entries.find(

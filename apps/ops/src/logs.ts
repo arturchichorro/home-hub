@@ -4,6 +4,9 @@ import {
   diagnosticLocationsSchema,
   diagnosticMessages,
   diagnosticOperationSchema,
+  diagnosticZeroMutationLabels,
+  diagnosticZeroMutationSchema,
+  diagnosticZeroQuerySchema,
 } from "@home-hub/shared/diagnostics";
 import * as z from "zod";
 
@@ -22,6 +25,7 @@ const events = [
   "mutation_database_error",
   "zero_query_error",
   "zero_mutation_error",
+  "zero_mutation_succeeded",
   "server_started",
   "shutdown_started",
   "shutdown_completed",
@@ -29,6 +33,9 @@ const events = [
   "postgres_ready",
   "postgres_error",
   "zero_replica_missing_key",
+  "zero_client_inactive",
+  "zero_query_unauthorized",
+  "zero_connection_auth_failed",
   "deployment_started",
   "deployment_succeeded",
   "deployment_failed",
@@ -54,6 +61,9 @@ export const searchSchema = z
     event: z.enum(events).optional(),
     errorCode: diagnosticCodeSchema.optional(),
     operation: diagnosticOperationSchema.optional(),
+    zeroAction: z
+      .union([diagnosticZeroMutationSchema, diagnosticZeroQuerySchema])
+      .optional(),
     severity: severitySchema.optional(),
     requestId: z.uuid().optional(),
     revision: z
@@ -86,6 +96,7 @@ const recordSchema = z
   .object({
     errorCode: diagnosticCodeSchema.optional(),
     operation: diagnosticOperationSchema.optional(),
+    zeroAction: z.unknown().optional(),
     locations: diagnosticLocationsSchema.optional(),
     phase: z
       .enum([
@@ -149,12 +160,36 @@ const recordSchema = z
       .optional(),
   })
   .refine((record) => !record.errorCode || !!record.operation)
-  .transform((record) => ({
-    ...record,
-    ...(record.errorCode
-      ? { diagnosticMessage: diagnosticMessages[record.errorCode] }
-      : {}),
-  }));
+  .transform(({ zeroAction, ...record }) => {
+    const saved =
+      record.event === "zero_mutation_succeeded" &&
+      record.operation === "zero.mutate"
+        ? diagnosticZeroMutationSchema.safeParse(zeroAction)
+        : undefined;
+    const actionSchema =
+      record.event === "zero_query_error" && record.operation === "zero.query"
+        ? diagnosticZeroQuerySchema
+        : (record.event === "zero_mutation_error" ||
+              record.event === "mutation_database_error") &&
+            record.operation === "zero.mutate"
+          ? diagnosticZeroMutationSchema
+          : undefined;
+    const action = actionSchema?.safeParse(zeroAction);
+
+    return {
+      ...record,
+      ...(action?.success ? { zeroAction: action.data } : {}),
+      ...(saved?.success
+        ? {
+            zeroAction: saved.data,
+            zeroActionLabel: diagnosticZeroMutationLabels[saved.data],
+          }
+        : {}),
+      ...(record.errorCode
+        ? { diagnosticMessage: diagnosticMessages[record.errorCode] }
+        : {}),
+    };
+  });
 
 type SafeRecord = z.infer<typeof recordSchema>;
 
@@ -224,6 +259,7 @@ export function compileQuery(s: Search): string {
     "event",
     "errorCode",
     "operation",
+    "zeroAction",
     "severity",
     "requestId",
     "code",

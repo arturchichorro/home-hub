@@ -1,4 +1,7 @@
-import type { Diagnostic } from "@home-hub/shared/diagnostics";
+import {
+  type Diagnostic,
+  diagnosticZeroMutationSchema,
+} from "@home-hub/shared/diagnostics";
 import { handleMutateRequest } from "@rocicorp/zero/server";
 import type { Context } from "hono";
 import type { AuthEnv } from "../../auth/bearer-auth";
@@ -24,12 +27,13 @@ export function createZeroMutateRoute({
     const userId = c.get("userId");
     const reported = new Set<string>();
     const report = (
-      diagnostic: Diagnostic & { code?: string },
+      diagnostic: Diagnostic & { code?: string; zeroAction?: string },
       event: string,
     ) => {
       const key = JSON.stringify([
         diagnostic.errorCode,
         diagnostic.code,
+        diagnostic.zeroAction,
         diagnostic.locations,
       ]);
 
@@ -56,8 +60,11 @@ export function createZeroMutateRoute({
       request: c.req.raw,
       userID: userId,
 
-      handler: (transact) =>
-        transact(async (tx, name, args) => {
+      handler: async (transact, mutation) => {
+        const zeroAction = diagnosticZeroMutationSchema.safeParse(
+          mutation.name,
+        );
+        const receipt = await transact(async (tx, name, args) => {
           try {
             return await mutateWithHabitWorkouts(tx, userId, name, args);
           } catch (error) {
@@ -67,7 +74,10 @@ export function createZeroMutateRoute({
               "HH_MUTATION_REJECTED",
             );
             report(
-              diagnostic,
+              {
+                ...diagnostic,
+                ...(zeroAction.success ? { zeroAction: zeroAction.data } : {}),
+              },
               diagnostic.code
                 ? "mutation_database_error"
                 : "zero_mutation_error",
@@ -75,7 +85,22 @@ export function createZeroMutateRoute({
 
             throw error;
           }
-        }),
+        });
+
+        // transact resolves after commit. Its per-mutation receipt distinguishes
+        // new successes from application errors and already-processed retries.
+        if (zeroAction.success && !("error" in receipt.result)) {
+          logger.info({
+            event: "zero_mutation_succeeded",
+            operation: "zero.mutate",
+            level: "info",
+            zeroAction: zeroAction.data,
+            requestId: c.get("requestId"),
+          });
+        }
+
+        return receipt;
+      },
     });
 
     return c.json(response);

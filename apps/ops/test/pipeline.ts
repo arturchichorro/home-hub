@@ -50,6 +50,24 @@ try {
   assert.match(known.entries[0].citation, /^loki:/);
   assert.equal(known.source.backend, "127.0.0.1");
   assert(!JSON.stringify(known).includes("DO_NOT_EXPORT"));
+  const activity = await client.callTool({
+    name: "search_logs",
+    arguments: {
+      ...filters,
+      services: ["api"],
+      event: "zero_mutation_succeeded",
+      zeroAction: "calendar.habit",
+    },
+  });
+  assert(!activity.isError);
+  const activityContent = activity.content as { type: string; text: string }[];
+  const saved = JSON.parse(activityContent[0]?.text ?? "");
+  assert.equal(saved.entries.length, 1);
+  assert.equal(
+    saved.entries[0].record.zeroActionLabel,
+    "Saved calendar habit attachment",
+  );
+
   const limited = await client.callTool({
     name: "search_logs",
     arguments: { ...filters, limit: 1 },
