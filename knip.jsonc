@@ -2,6 +2,9 @@
   "$schema": "./node_modules/knip/schema.json",
   "includeEntryExports": true,
   "workspaces": {
+    "apps/ops": {
+      "entry": ["src/server.ts", "test/pipeline.ts"]
+    },
     "apps/api": {
       // Standalone statistics export and manual synthetic collector fixture.
       "entry": [
