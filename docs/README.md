@@ -45,6 +45,13 @@ Connected changes should appear immediately and converge across clients. Previou
 
 - [Shared media foundation plan](./plans/shared-media.md) is a completed historical design, not pending implementation.
 
+## Operational diagnostics
+
+[Operational diagnostics](./operations/) provides privacy-safe source evidence,
+non-root collection and bounded read-only agent searches. Follow its [ordered
+setup guide](./operations/setup.md); feature merges to `develop` do not deploy or
+activate Cloud collection.
+
 ## Useful commands
 
 ### Local database

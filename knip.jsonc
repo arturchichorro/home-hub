@@ -2,9 +2,16 @@
   "$schema": "./node_modules/knip/schema.json",
   "includeEntryExports": true,
   "workspaces": {
+    "apps/ops": {
+      "entry": ["src/server.ts", "test/pipeline.ts"]
+    },
     "apps/api": {
-      // The operator export runs directly inside the API image, not via index.ts.
-      "entry": ["src/index.ts", "src/statistics/cli.ts"]
+      // Standalone statistics export and manual synthetic collector fixture.
+      "entry": [
+        "src/index.ts",
+        "src/statistics/cli.ts",
+        "test/observability-pipeline.ts"
+      ]
     },
     "apps/web": {
       // The second Vite app is an intentional, manual browser diagnostic.
