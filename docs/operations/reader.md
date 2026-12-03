@@ -9,8 +9,11 @@ access and exposes no public network listener.
 The production loader accepts only an HTTPS `*.grafana.net` origin, without a
 path, URL credentials, query, redirects or caller-selected endpoint/tenant.
 Filters require services and explicit ISO start/end. Optional event/severity,
-controlled operation/error code, request UUID, full Git revision, SQLSTATE,
-status and literal substring filters cannot supply arbitrary LogQL.
+controlled operation/error code, allowlisted `zeroAction`, request UUID, full
+Git revision, SQLSTATE, status and literal substring filters cannot supply
+arbitrary LogQL. For example, search for `zeroAction: "calendar.habit"` for
+recorded outcomes. Use event `zero_mutation_succeeded` to see accepted writes
+only; not all writes are logged, and client-side crashes are not reported here.
 
 Bounds: 14-day lookback, six-hour maximum window, 200 results maximum (default
 50), 2 MiB decompressed response, ten-second backend timeout, two concurrent reads

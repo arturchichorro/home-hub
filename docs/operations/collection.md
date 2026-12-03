@@ -20,6 +20,13 @@ validated full Git revision in JSON; short syslog tags avoid Docker's 32-charact
 MSGID limit. Web/Zero/PostgreSQL remain revision `unknown`, never misleadingly
 retagged with an app revision. Deployment outcomes carry the successful app SHA.
 
+Recognized Zero warnings are projected to fixed events such as
+`zero_client_inactive`, `zero_query_unauthorized` (query transform returned 401)
+and `zero_connection_auth_failed`. No dependency prose, client identifiers or
+API response bodies are forwarded. Several warning records can describe one
+connection closing; dashboard warning counts are log entries, not incidents.
+Unrecognized warnings still appear as `operational_log`.
+
 ## Bounds and loss
 
 - Two **global** priority buckets: normal and critical; each 1 line/sec,

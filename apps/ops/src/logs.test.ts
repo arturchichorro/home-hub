@@ -237,8 +237,24 @@ describe("bounded read-only log queries", () => {
     await Promise.all([a, b]);
   });
   it.each([
+    "https://logs-prod-test.grafana.net",
+    "https://logs-prod-051-prod-eu-west-8.aws-eu-west-3-0.grafana.net",
+  ])("accepts official Loki origins with regional subdomains: %s", (url) => {
+    expect(
+      loadLogsConfig({
+        HOME_HUB_LOKI_URL: url,
+        HOME_HUB_LOKI_TENANT: config.tenant,
+        HOME_HUB_LOKI_READ_TOKEN: config.token,
+      }),
+    ).toEqual({ ...config, url });
+  });
+
+  it.each([
     "http://logs-test.grafana.net",
     "https://evil.example",
+    "https://grafana.net",
+    "https://logs.region.grafana.net.example.com",
+    "https://logs.region.grafana.net:8443",
     "https://a.grafana.net/other",
     "https://user:pass@a.grafana.net",
     "https://a.grafana.net?token=x",
@@ -254,6 +270,88 @@ describe("bounded read-only log queries", () => {
 });
 
 describe("source diagnostic contract", () => {
+  it("reconstructs the saved-action label from the closed catalogue", async () => {
+    const { reader } = fixture(
+      body([
+        JSON.stringify({
+          event: "zero_mutation_succeeded",
+          operation: "zero.mutate",
+          zeroAction: "calendar.habit",
+          zeroActionLabel: "private injected label",
+          args: ["private argument"],
+        }),
+      ]),
+    );
+    const result = await reader.search({
+      ...input,
+      event: "zero_mutation_succeeded",
+    });
+    expect(result.entries[0]?.record).toEqual({
+      event: "zero_mutation_succeeded",
+      operation: "zero.mutate",
+      zeroAction: "calendar.habit",
+      zeroActionLabel: "Saved calendar habit attachment",
+    });
+  });
+
+  it("supports named operation filters without returning unapproved action strings", async () => {
+    const record = { event: "zero_mutation_error", operation: "zero.mutate" };
+    const { reader, fetcher } = fixture(
+      body([
+        JSON.stringify({ ...record, zeroAction: "calendar.habit" }),
+        JSON.stringify({ ...record, zeroAction: "calendar.privateUserName" }),
+        JSON.stringify({ ...record, zeroAction: "calendar.habitAttachment" }),
+      ]),
+    );
+    const result = await reader.search({
+      ...input,
+      zeroAction: "calendar.habit",
+    });
+    expect(
+      new URL(String(fetcher.mock.calls[0]?.[0])).searchParams.get("query"),
+    ).toContain('| zeroAction="calendar.habit"');
+    expect(
+      result.entries.filter((entry) => entry.record.zeroAction),
+    ).toHaveLength(1);
+    expect(JSON.stringify(result.entries)).not.toMatch(
+      /privateUserName|habitAttachment/,
+    );
+    expect(
+      searchSchema.safeParse({
+        ...input,
+        zeroAction: "calendar.privateUserName",
+      }).success,
+    ).toBe(false);
+  });
+
+  it.each([
+    "zero_client_inactive",
+    "zero_query_unauthorized",
+    "zero_connection_auth_failed",
+  ])(
+    "retains safe Zero warning category %s without dependency prose",
+    async (event) => {
+      const { reader } = fixture(
+        body(
+          [
+            JSON.stringify({
+              event,
+              severity: "warn",
+              errorBody: { message: "private message" },
+            }),
+          ],
+          { service: "zero-cache" },
+        ),
+      );
+      const result = await reader.search({
+        ...input,
+        services: ["zero-cache"],
+        event,
+      });
+      expect(result.entries[0]?.record).toEqual({ event, severity: "warn" });
+    },
+  );
+
   it("retains error codes, operations and validated locations, deriving messages from the catalogue", async () => {
     const record = {
       event: "http_request",
