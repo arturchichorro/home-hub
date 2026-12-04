@@ -73,7 +73,9 @@ workouts; training logs and set values remain private to their author.
   sets, target ranges and exercise roles belong to each workout. In row edit
   mode, **Role in this workout** sits beside Sets and Target: **Warm-up**,
   **Workout** (default), or **Stretching**. The settings menu changes the shared
-  exercise's measure, load convention and sides.
+  exercise's measure, load convention and sides. **Note in this workout** is an
+  optional cue for that placement. It is visible while logging and freezes with
+  the session prescription once saved. It is not a private session note.
   The same catalog movement can have different roles in different workouts (or
   slots); classification does not group, reorder, or split performance history.
   Roles freeze directly on session exercise rows. Reopening/correcting a log keeps

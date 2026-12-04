@@ -1161,6 +1161,7 @@ export const workoutExercises = pgTable(
     exerciseId: uuid("exercise_id").notNull(),
     sets: integer("sets").notNull(),
     target: text("target").notNull(),
+    note: text("note").notNull().default(""),
     role: text("role", { enum: ["warmup", "workout", "stretching"] })
       .notNull()
       .default("workout"),
@@ -1194,6 +1195,7 @@ export const workoutExercises = pgTable(
     ),
     check("workout_exercises_sets", sql`${t.sets} between 1 and 10`),
     check("workout_exercises_target_length", sql`length(${t.target}) <= 100`),
+    check("workout_exercises_note_length", sql`length(${t.note}) <= 1000`),
   ],
 );
 
@@ -1273,6 +1275,7 @@ export const trainingSessionExercises = pgTable(
     role: text("role", { enum: ["warmup", "workout", "stretching"] }).notNull(),
     plannedSets: integer("planned_sets"),
     target: text("target"),
+    note: text("note").notNull().default(""),
     // Preserve the original occurrence dates, even if they differ from its session.
     performedOn: text("performed_on").notNull(),
     performedAt: timestamp("performed_at", { withTimezone: true }).notNull(),
@@ -1317,6 +1320,7 @@ export const trainingSessionExercises = pgTable(
       "training_exercises_prescription",
       sql`${t.plannedSets} is null or ${t.plannedSets} between 1 and 10`,
     ),
+    check("training_exercises_note_length", sql`length(${t.note}) <= 1000`),
   ],
 );
 

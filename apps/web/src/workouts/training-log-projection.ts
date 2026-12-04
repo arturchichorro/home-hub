@@ -43,6 +43,7 @@ export function projectTrainingSession(row: TrainingSessionRow): WorkoutLog {
           unilateral: value.unilateral,
           sets: value.plannedSets ?? 2,
           target: value.target ?? "",
+          ...(value.note ? { note: value.note } : {}),
         }),
       ),
     },
