@@ -63,6 +63,7 @@ const log: TrainingSessionRow = {
       role: "warmup",
       plannedSets: 2,
       target: "8",
+      note: "",
       performedOn: "2026-11-08",
       performedAt: 1,
       deletedAt: null,
