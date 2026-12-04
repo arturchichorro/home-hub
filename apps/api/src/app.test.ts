@@ -128,6 +128,45 @@ describe("app", () => {
     expect(readinessCheck).toHaveBeenCalledOnce();
   });
 
+  it("samples successful Docker probes without hiding readiness failures or manual checks", async () => {
+    const { logger, infoRecords, errorRecords } = createMemoryLogger();
+    const readinessCheck = vi.fn(async () => undefined);
+    const app = createTestApp({ infrastructure: { logger, readinessCheck } });
+    const probe = () =>
+      app.request("/api/ready", {
+        headers: { "X-Home-Hub-Probe": "container-readiness" },
+      });
+    const clock = vi.spyOn(performance, "now").mockReturnValue(0);
+
+    try {
+      expect((await probe()).status).toBe(200);
+      clock.mockReturnValue(10_000);
+      const suppressedProbe = await probe();
+      expect(suppressedProbe.status).toBe(200);
+      expect(suppressedProbe.headers.get("X-Request-ID")).toBeTruthy();
+      expect(infoRecords).toHaveLength(1);
+
+      readinessCheck.mockRejectedValueOnce(new Error("unavailable"));
+      expect((await probe()).status).toBe(503);
+      expect(errorRecords).toEqual([
+        expect.objectContaining({
+          operation: "database.readiness",
+          status: 503,
+        }),
+      ]);
+      expect((await app.request("/api/ready")).status).toBe(200);
+      expect((await app.request("/api/health")).status).toBe(200);
+      expect(infoRecords).toHaveLength(3);
+
+      clock.mockReturnValue(60_000);
+      expect((await probe()).status).toBe(200);
+      expect(infoRecords).toHaveLength(4);
+      expect(readinessCheck).toHaveBeenCalledTimes(5);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it("logs completed requests with a returned request ID", async () => {
     const { logger, infoRecords, errorRecords } = createMemoryLogger();
     const app = createTestApp({ infrastructure: { logger } });
