@@ -36,8 +36,8 @@ import { acknowledgeMutation } from "../zero/acknowledge-mutation";
 import { useZeroMutationEnabled } from "../zero/use-zero-mutation-enabled";
 import {
   catalogBatchSize,
+  catalogDropNeighbors,
   catalogPage,
-  reorderNeighborhood,
 } from "./catalog-page";
 import { ExerciseDetailLink } from "./exercise-detail-link";
 import { CatalogMediaProvider, ExerciseMedia } from "./exercise-media";
@@ -87,7 +87,6 @@ export function ExerciseCatalog({ householdId }: { householdId: string }) {
   const [draft, setDraft] = useState<Draft>();
   const [pinnedId, setPinnedId] = useState<string>();
   const [adding, setAdding] = useState(false);
-  const [ordering, setOrdering] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [reordering, setReordering] = useState(false);
   useBlockAppUpdate(dragging || reordering);
@@ -132,7 +131,7 @@ export function ExerciseCatalog({ householdId }: { householdId: string }) {
   );
   const canOrder =
     enabled &&
-    ordering &&
+    !normalized &&
     !reordering &&
     editingIds.size === 0 &&
     (!draft || Boolean(draft.saved));
@@ -266,28 +265,19 @@ export function ExerciseCatalog({ householdId }: { householdId: string }) {
     <CatalogMediaProvider householdId={householdId}>
       <section aria-label="Exercise catalog" className="grid min-w-0 gap-2">
         <div className="flex items-center justify-between gap-2 pt-3">
-          <h2 className="text-sm font-medium">Exercise catalog</h2>
+          <h2 className="font-semibold">Exercise catalog</h2>
           <div className="flex items-center gap-1">
-            <Button
-              size="compact"
-              variant="ghost"
-              className="font-normal text-muted"
-              disabled={
-                !enabled || editingIds.size > 0 || dragging || reordering
-              }
-              onClick={() => setOrdering((value) => !value)}
-            >
-              {reordering
-                ? "Saving order…"
-                : ordering
-                  ? "Done reordering"
-                  : "Reorder"}
-            </Button>
             <IconButton
               aria-label="Add catalog exercise"
               title="Add exercise"
               className="size-7!"
-              disabled={!enabled || adding || ordering || editingIds.size > 0}
+              disabled={
+                !enabled ||
+                adding ||
+                dragging ||
+                reordering ||
+                editingIds.size > 0
+              }
               onPointerDown={(event) => {
                 if (draft) {
                   event.preventDefault();
@@ -308,7 +298,7 @@ export function ExerciseCatalog({ householdId }: { householdId: string }) {
             <Input
               appearance="seamless"
               aria-label="Search exercises"
-              disabled={editingIds.size > 0 || ordering}
+              disabled={editingIds.size > 0 || dragging || reordering}
               placeholder="Search exercises…"
               value={search}
               onValueChange={(value) => {
@@ -323,7 +313,6 @@ export function ExerciseCatalog({ householdId }: { householdId: string }) {
               </InlineAlert>
             )}
             <DragDropProvider
-              key={ordering ? "ordering" : "browse"}
               sensors={workoutOrderingSensors}
               onDragStart={() => setDragging(true)}
               onDragEnd={(event) => {
@@ -334,32 +323,23 @@ export function ExerciseCatalog({ householdId }: { householdId: string }) {
                   return;
                 }
 
-                const ids = visibleEntries.map((entry) => entry.id);
-                const from = ids.indexOf(String(source.id));
-
-                if (
-                  from < 0 ||
-                  source.index < 0 ||
-                  source.index >= ids.length ||
-                  from === source.index
-                ) {
+                const id = String(source.id);
+                const orderedExerciseIds = catalogDropNeighbors(
+                  rows,
+                  visibleEntries,
+                  id,
+                  source.index,
+                );
+                if (orderedExerciseIds.length < 2) {
                   return;
                 }
-
-                const [id] = ids.splice(from, 1);
-
-                if (!id) {
-                  return;
-                }
-
-                ids.splice(source.index, 0, id);
                 setReordering(true);
                 void observeAction(
                   zero.mutate(
                     mutators.workouts.reorderExercises({
                       householdId,
                       exerciseId: id,
-                      orderedExerciseIds: reorderNeighborhood(ids, id),
+                      orderedExerciseIds,
                       optimisticTimestamp: Date.now(),
                     }),
                   ),
@@ -381,7 +361,8 @@ export function ExerciseCatalog({ householdId }: { householdId: string }) {
                       performance={entry.performance}
                       enabled={
                         enabled &&
-                        !ordering &&
+                        !dragging &&
+                        !reordering &&
                         (editingIds.size === 0 || editingIds.has(entry.id))
                       }
                       onEditingChange={(editing) =>
@@ -402,7 +383,6 @@ export function ExerciseCatalog({ householdId }: { householdId: string }) {
                       save={save}
                       index={index}
                       canOrder={canOrder}
-                      ordering={ordering}
                       onFocus={() => setPinnedId(entry.id)}
                       onCancel={() => {
                         if (isDraft) {
@@ -468,12 +448,10 @@ type CatalogEditorProps = {
 function CatalogRow({
   index,
   canOrder,
-  ordering,
   ...props
 }: CatalogEditorProps & {
   index: number;
   canOrder: boolean;
-  ordering: boolean;
 }) {
   const sortable = useSortable({
     id: props.initial.id,
@@ -484,19 +462,19 @@ function CatalogRow({
   });
   return (
     <li
-      ref={ordering ? sortable.ref : undefined}
+      ref={sortable.ref}
       className={sortable.isDragging ? "opacity-60" : undefined}
     >
       <CatalogExerciseEditor
         {...props}
         handle={
-          ordering ? (
+          props.current ? (
             <IconButton
               ref={sortable.handleRef}
               focusableWhenDisabled
               aria-label={`Reorder ${props.current?.name || props.initial.name || "new exercise"}`}
               title="Reorder exercise"
-              className="size-7! shrink-0 touch-pan-y cursor-grab"
+              className="size-8! shrink-0 touch-none cursor-grab"
               disabled={!canOrder || !props.current}
             >
               <GripVertical aria-hidden="true" className="size-4" />
@@ -532,7 +510,8 @@ export function CatalogExerciseEditor({
   const frame = useRef<HTMLDivElement>(null);
   const restoreFocus = useRef(false);
   const errorId = useId();
-  const [editing, setEditing] = useState(autofocus || !current);
+  const [editingDraft, setEditing] = useState(autofocus || !current);
+  const editing = !showDetails || editingDraft;
   const [mediaBusy, setMediaBusy] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const notify = useRef(onEditingChange);
@@ -639,7 +618,7 @@ export function CatalogExerciseEditor({
               }
               placeholder="Exercise name"
               className="h-8! w-full font-medium"
-              autoFocus
+              autoFocus={showDetails && editing}
               disabled={!enabled}
               maxLength={150}
               aria-busy={editor.isSaving || undefined}
@@ -708,25 +687,29 @@ export function CatalogExerciseEditor({
                   Cancel
                 </Button>
               )}
-              <Button
-                size="compact"
-                variant="ghost"
-                disabled={mediaBusy}
-                busy={finishing}
-                onClick={() => void done()}
-              >
-                Done
-              </Button>
+              {showDetails ? (
+                <Button
+                  size="compact"
+                  variant="ghost"
+                  disabled={mediaBusy}
+                  busy={finishing}
+                  onClick={() => void done()}
+                >
+                  Done
+                </Button>
+              ) : (
+                <ExerciseRowActions
+                  name={value.name}
+                  disabled={!enabled || editor.hasChanges || mediaBusy}
+                  onRemove={onDelete}
+                />
+              )}
             </>
           ) : (
             <span>
               <ExerciseRowActions
                 name={value.name}
                 disabled={!enabled || editor.hasChanges || mediaBusy}
-                onEdit={() => {
-                  setEditing(true);
-                  requestAnimationFrame(() => input.current?.focus());
-                }}
                 onRemove={editor.persistedId ? onDelete : undefined}
               />
             </span>

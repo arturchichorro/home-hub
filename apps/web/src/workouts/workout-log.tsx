@@ -3,7 +3,7 @@ import type {
   WorkoutExercise,
 } from "@home-hub/shared/workouts";
 import type { TrainingSessionSet } from "@home-hub/shared/zero/schema";
-import { Button, IconButton, Plus, X } from "@home-hub/ui-web";
+import { Button, Plus } from "@home-hub/ui-web";
 import type { ReadonlyJSONValue } from "@rocicorp/zero";
 import { useRef } from "react";
 import { ExerciseRowActions } from "./exercise-row";
@@ -44,14 +44,9 @@ export type WorkoutLog = {
 
 export function WorkoutLogActions({ onClose }: { onClose: () => void }) {
   return (
-    <IconButton
-      aria-label="Close logging"
-      title="Close logging"
-      className="size-7!"
-      onClick={onClose}
-    >
-      <X aria-hidden="true" className="size-4" />
-    </IconButton>
+    <Button size="compact" variant="ghost" onClick={onClose}>
+      Done
+    </Button>
   );
 }
 

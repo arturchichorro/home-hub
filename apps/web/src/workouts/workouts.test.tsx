@@ -221,11 +221,11 @@ describe("simple workouts", () => {
         onDelete={() => {}}
       />,
     );
-    expect(html).toContain(">My stored exercise</span>");
+    expect(html).toContain('value="My stored exercise"');
     expect(html).toContain('aria-label="Actions for My stored exercise"');
     expect(html).not.toContain("Reorder");
-    expect(html).not.toContain('aria-label="Settings for My stored exercise"');
-    expect(html).not.toContain('aria-label="Catalog name');
+    expect(html).toContain('aria-label="Settings for My stored exercise"');
+    expect(html).toContain('aria-label="Catalog name');
     expect(mutate).not.toHaveBeenCalled();
   });
 
@@ -238,7 +238,7 @@ describe("simple workouts", () => {
       <textarea defaultValue={workout.notes} />,
     ).replace(/^<textarea>|<\/textarea>$/g, "");
     expect(html).toContain(encodedNotes);
-    expect(html).toContain('aria-label="Notes"');
+    expect(html).toContain('aria-label="Workout note"');
     expect(mutate).not.toHaveBeenCalled();
   });
 
@@ -290,6 +290,13 @@ describe("simple workouts", () => {
       html.indexOf(`/workouts/${workoutId}`),
     );
     expect(html).toContain('aria-label="Search exercises"');
+    const grip = html.match(
+      /<button[^>]*aria-label="Reorder Push-up"[^>]*>/,
+    )?.[0];
+    expect(grip).toBeDefined();
+    expect(grip).not.toContain(' disabled=""');
+    expect(html).not.toContain("Done reordering");
+    expect(html).not.toMatch(/>Reorder<\/button>/);
     expect(mutate).not.toHaveBeenCalled();
   });
 
@@ -353,11 +360,11 @@ describe("simple workouts", () => {
     expect(mutate).not.toHaveBeenCalled();
   });
 
-  it("offers close logging without a manual save/checkmark", () => {
+  it("offers Done without implying a manual save", () => {
     const html = renderToStaticMarkup(<WorkoutLogActions onClose={() => {}} />);
     expect(html.match(/<button[^>]*>/g)).toHaveLength(1);
-    expect(html).toContain('aria-label="Close logging"');
-    expect(html).toContain("lucide-x");
+    expect(html).toContain(">Done</span>");
+    expect(html).not.toContain("lucide-x");
     expect(html).not.toContain("Save log");
     expect(html).not.toContain("lucide-check");
   });
@@ -373,9 +380,7 @@ describe("simple workouts", () => {
     expect(html).not.toContain("Shared plans");
     expect(html).not.toContain("Monday–Sunday");
     expect(html).not.toContain("six-week cycle");
-    expect(renderToStaticMarkup(header.mock.calls.at(-1)?.[0])).toContain(
-      "Add workout",
-    );
+    expect(html).toContain('aria-label="Add workout"');
   });
   it("does not offer a completion shortcut while just browsing a workout", () => {
     useQuery
@@ -385,12 +390,9 @@ describe("simple workouts", () => {
     const html = renderToStaticMarkup(
       <WorkoutDetail householdId={householdId} workoutId={workoutId} />,
     );
-    expect(html.match(/<textarea/g)).toHaveLength(1);
-    expect(html).toContain('aria-label="Notes"');
-    expect(html).toContain('aria-expanded="false"');
-    expect(html).toContain('role="region"');
-    expect(html.indexOf('aria-label="Notes"')).toBeGreaterThan(
-      html.lastIndexOf("Name for Dead bug"),
+    expect(html).toContain('aria-label="Workout note"');
+    expect(html.indexOf('aria-label="Workout note"')).toBeGreaterThan(
+      html.lastIndexOf("Workout cue for Dead bug"),
     );
     expect(html).not.toContain("Logging options");
     expect(html).not.toContain('aria-label="Save exercises"');
@@ -402,7 +404,7 @@ describe("simple workouts", () => {
     expect(header.mock.calls.at(-1)?.[0]).toBeNull();
     expect(html).not.toContain("Done</span>");
     expect(html).toContain("Log workout");
-    expect(html).not.toMatch(/<h2[^>]*>Exercises<\/h2>/);
+    expect(html).toMatch(/<h2[^>]*>Exercises<\/h2>/);
 
     const heading = html.slice(
       html.indexOf("data-workout-heading"),
@@ -413,7 +415,7 @@ describe("simple workouts", () => {
     expect(heading).toMatch(/lucide-plus[\s\S]*Add exercise/);
     expect(mutate).not.toHaveBeenCalled();
   });
-  it("shows readable prescriptions and one actions menu until editing is requested", () => {
+  it("shows direct prescription controls and one actions menu", () => {
     useQuery
       .mockReturnValueOnce([workout, { type: "complete" }])
       .mockReturnValueOnce([[], { type: "complete" }]);
@@ -424,8 +426,9 @@ describe("simple workouts", () => {
     expect(html).toContain('role="combobox"');
     expect(html).not.toContain('aria-label="Measure for Goblet squat"');
     expect(html).not.toContain('aria-label="Role for Goblet squat"');
-    expect(html).not.toContain('aria-label="Sets for Goblet squat"');
-    expect(html).not.toContain('aria-label="Target for Goblet squat"');
+    expect(html).toContain('aria-label="Sets for Goblet squat"');
+    expect(html).toContain('aria-label="Target for Goblet squat"');
+    expect(html).toContain('aria-label="Workout cue for Goblet squat"');
     expect(html).not.toContain('aria-label="Settings for Goblet squat"');
     expect(html).toContain('aria-label="Actions for Goblet squat"');
     expect(html).toContain(">Goblet squat</a>");
@@ -477,9 +480,8 @@ describe("simple workouts", () => {
     expect(html).not.toContain("Rest timer");
     expect(html).not.toContain("Reps in reserve");
     expect(html).toContain("Add exercise");
-    expect(html).toContain('aria-label="Close logging"');
+    expect(html.match(/>Done<\/span>/g)).toHaveLength(2);
     expect(html).not.toContain('aria-label="Save log"');
-    expect(html).not.toContain("Done</span>");
     expect(html).not.toContain("bg-primary text-on-primary");
     expect(html).toContain(
       'aria-label="Left reps for Bench-supported one-arm row, set 1"',
@@ -521,7 +523,7 @@ describe("simple workouts", () => {
     expect(html).not.toContain("<span>reps</span>");
   });
 
-  it("opens historical row corrections in the same log without a Done action", () => {
+  it("opens historical row corrections without a manual save action", () => {
     const log: WorkoutLog = {
       id: crypto.randomUUID(),
       householdId,
@@ -551,7 +553,7 @@ describe("simple workouts", () => {
     expect(html).toContain("2026-10-25");
     expect(mutate).not.toHaveBeenCalled();
   });
-  it("shows actual set details directly in history, including empty logs", () => {
+  it("summarizes performed sets and preserves note-only history", () => {
     const exercise = starter.exercises[1];
 
     if (!exercise) {
@@ -604,15 +606,17 @@ describe("simple workouts", () => {
     useQuery
       .mockReturnValueOnce([workout, { type: "complete" }])
       .mockReturnValueOnce([
-        [entry, { ...entry, id: "empty", exercises: [] }],
+        [entry, { ...entry, id: "note-only", note: "Rest day", exercises: [] }],
         { type: "complete" },
       ]);
 
     const html = renderToStaticMarkup(
       <WorkoutDetail householdId={householdId} workoutId={workoutId} />,
     );
-    expect(html).toContain("2 × 10 reps · 8 kg/hand");
+    expect(html).not.toContain("2 × 10 reps · 8 kg/hand");
+    expect(html).toContain("1 exercise · 2 sets");
     expect(html).toContain("No sets logged.");
+    expect(html).toContain('value="Rest day"');
 
     const historyRows = [
       ...html.matchAll(

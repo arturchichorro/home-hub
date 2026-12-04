@@ -220,6 +220,34 @@ it("splits mixed frozen conventions into consecutive tables without reordering o
   );
 });
 
+it("keeps save indicators beside the set number without adding a status row", () => {
+  const { form, logging, render } = fixture({ sets: 1 });
+  const key = setInputKey(exercise.id, 1);
+  form.inputs[key] = { amount: "10", rightAmount: "", weightKg: "12" };
+  logging.state = { ...logging.state, dirty: new Set([key]) };
+  const pending = render();
+  expect(pending).toContain('data-set-status="Unsaved"');
+  expect(pending).toContain('role="status">Unsaved</span>');
+  expect(pending.match(/<tr>/g)).toHaveLength(2);
+
+  logging.state = { ...logging.state, saving: new Set([key]) };
+  const saving = render();
+  expect(saving).toContain('data-set-status="Saving…"');
+  expect(saving).toContain("motion-safe:animate-spin");
+  expect(saving.match(/<tr>/g)).toHaveLength(2);
+
+  logging.state = {
+    ...logging.state,
+    saving: new Set(),
+    dirty: new Set(),
+    recorded: new Set([key]),
+  };
+  const saved = render();
+  expect(saved).toContain('data-set-status="Saved"');
+  expect(saved).toContain('role="status">Saved</span>');
+  expect(saved.match(/<tr>/g)).toHaveLength(2);
+});
+
 it("keeps validation, saving/errors/retry and disabled controls attached to their set", () => {
   const { form, logging, render } = fixture();
   const key = setInputKey(exercise.id, 1);
@@ -234,6 +262,7 @@ it("keeps validation, saving/errors/retry and disabled controls attached to thei
   expect(html).toContain("aria-errormessage=");
   expect(html).toContain("Weight must be between 0 and 1000 kg.");
   expect(html).toContain("Unable to save set.");
+  expect(html).toContain('data-set-status="Save failed"');
   expect(html).toContain("Retry");
   expect(
     [...html.matchAll(/<input [^>]+>/g)].every((match) =>

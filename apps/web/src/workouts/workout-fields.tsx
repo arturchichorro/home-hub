@@ -7,13 +7,7 @@ import {
   Play,
   Textarea,
 } from "@home-hub/ui-web";
-import {
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
   TextDraftActions,
   TextDraftGuard,
@@ -127,6 +121,7 @@ export function WorkoutExercises({
   logging,
   onStartLogging,
   onCloseLogging,
+  canResume = false,
 }: {
   householdId: string;
   title?: ReactNode;
@@ -139,38 +134,15 @@ export function WorkoutExercises({
   logging?: WorkoutLogging | undefined;
   onStartLogging: () => Promise<void>;
   onCloseLogging: () => void;
+  canResume?: boolean;
 }) {
   const [starting, setStarting] = useState(false);
-  const [editingId, setEditingId] = useState<string>();
-  const [mediaBusy, setMediaBusy] = useState<ReadonlySet<string>>(new Set());
-  const root = useRef<HTMLElement>(null);
-  const mediaWorkChanged = useCallback(
-    (id: string, busy: boolean) =>
-      setMediaBusy((previous) => {
-        if (previous.has(id) === busy) {
-          return previous;
-        }
-        const next = new Set(previous);
-        if (busy) {
-          next.add(id);
-        } else {
-          next.delete(id);
-        }
-        return next;
-      }),
-    [],
-  );
   const editor = useWorkoutExercisesEditor({
     current,
     enabled: !disabled && !logging,
     save: onSave,
   });
   const exercises = editor.exercises;
-  useEffect(() => {
-    if (logging) {
-      setEditingId(undefined);
-    }
-  }, [logging]);
   const definitionDraft = {
     hasChanges: editor.hasChanges,
     isSaving: editor.isSaving,
@@ -180,21 +152,6 @@ export function WorkoutExercises({
     },
     discard: editor.revert,
   };
-
-  async function beginEditing(id: string) {
-    if (mediaBusy.size > 0) {
-      return;
-    }
-    if (!(await editor.flush())) {
-      root.current
-        ?.querySelector<HTMLInputElement>(
-          `[data-exercise-id="${editingId}"] input`,
-        )
-        ?.focus();
-      return;
-    }
-    setEditingId(id);
-  }
 
   function change(
     id: string,
@@ -224,7 +181,6 @@ export function WorkoutExercises({
 
   return (
     <section
-      ref={root}
       aria-label="Workout exercises"
       className="grid min-w-0 gap-0"
       aria-busy={editor.isSaving || starting || undefined}
@@ -277,61 +233,62 @@ export function WorkoutExercises({
               <WorkoutLogActions onClose={onCloseLogging} />
             </>
           ) : (
-            <>
-              <Button
-                variant="ghost"
-                className="h-7! px-1! text-xs! font-normal text-muted sm:text-sm!"
-                disabled={disabled || starting || mediaBusy.size > 0}
-                onClick={async () => {
-                  setStarting(true);
+            <Button
+              variant="ghost"
+              className="h-7! px-1! text-xs! font-normal text-muted sm:text-sm!"
+              disabled={disabled || starting}
+              onClick={async () => {
+                setStarting(true);
 
-                  try {
-                    if (await editor.flush()) {
-                      await onStartLogging();
-                    }
-                  } finally {
-                    setStarting(false);
+                try {
+                  if (await editor.flush()) {
+                    await onStartLogging();
                   }
-                }}
-              >
-                <Play aria-hidden="true" className="size-4" />
-                Log workout
-              </Button>
-              <AddExercisePicker
-                householdId={householdId}
-                disabled={
-                  disabled ||
-                  starting ||
-                  editor.hasChanges ||
-                  mediaBusy.size > 0 ||
-                  exercises.length >= 40
+                } finally {
+                  setStarting(false);
                 }
-                onSelect={(exercise) => {
-                  const id = crypto.randomUUID();
-                  editor.change(
-                    (rows) => [
-                      ...rows,
-                      {
-                        id,
-                        catalogExerciseId: exercise.id,
-                        name: exercise.name,
-                        unit: exercise.unit,
-                        load: exercise.load,
-                        unilateral: exercise.unilateral,
-                        sets: 2,
-                        target: "8–12",
-                        role: "workout",
-                      },
-                    ],
-                    true,
-                  );
-                  setEditingId(id);
-                }}
-              />
-            </>
+              }}
+            >
+              <Play aria-hidden="true" className="size-4" />
+              {canResume ? "Resume workout" : "Log workout"}
+            </Button>
           )}
         </div>
       </div>
+      {!logging && (
+        <div className="flex min-w-0 items-center justify-between gap-2 pt-2">
+          <h2 className="font-semibold">Exercises</h2>
+          <AddExercisePicker
+            householdId={householdId}
+            disabled={
+              disabled ||
+              starting ||
+              editor.hasChanges ||
+              exercises.length >= 40
+            }
+            onSelect={(exercise) => {
+              const id = crypto.randomUUID();
+              editor.change(
+                (rows) => [
+                  ...rows,
+                  {
+                    id,
+                    catalogExerciseId: exercise.id,
+                    name: exercise.name,
+                    unit: exercise.unit,
+                    load: exercise.load,
+                    unilateral: exercise.unilateral,
+                    sets: 2,
+                    target: "8–12",
+                    role: "workout",
+                  },
+                ],
+                true,
+              );
+            }}
+          />
+        </div>
+      )}
       <fieldset
         disabled={disabled || starting}
         className="min-w-0 divide-y divide-border"
@@ -341,31 +298,17 @@ export function WorkoutExercises({
             key={exercise.id}
             householdId={householdId}
             exercise={exercise}
-            disabled={
-              disabled ||
-              starting ||
-              (mediaBusy.size > 0 && editingId !== exercise.id)
-            }
-            editing={!logging && editingId === exercise.id}
+            disabled={disabled || starting}
             logging={logging}
-            mediaBusy={mediaBusy.has(exercise.id)}
-            onMediaBusyChange={mediaWorkChanged}
-            onEdit={() => {
-              void beginEditing(exercise.id);
-            }}
-            onDone={async () => {
-              if (mediaBusy.size > 0 || !(await editor.flush())) {
-                return false;
-              }
-              setEditingId(undefined);
-              return true;
-            }}
+            onFlush={editor.flush}
             onDiscard={editor.revert}
-            canDiscard={editor.hasChanges && !editor.isSaving && !editor.error}
             onChange={(patch, immediate) =>
               change(exercise.id, patch, immediate)
             }
             onRemove={async () => {
+              if (!(await editor.flush())) {
+                return false;
+              }
               editor.change(
                 (rows) => rows.filter((row) => row.id !== exercise.id),
                 true,
@@ -375,6 +318,11 @@ export function WorkoutExercises({
           />
         ))}
       </fieldset>
+      {logging && current.length > 0 && (
+        <div className="flex justify-end">
+          <WorkoutLogActions onClose={onCloseLogging} />
+        </div>
+      )}
       {editor.error && (
         <InlineAlert role="alert" variant="danger">
           {editor.error}

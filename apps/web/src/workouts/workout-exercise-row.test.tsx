@@ -45,51 +45,29 @@ const props = {
   householdId,
   exercise,
   disabled: false,
-  editing: false,
-  mediaBusy: false,
-  canDiscard: false,
-  onMediaBusyChange: vi.fn(),
-  onEdit: vi.fn(),
-  onDone: async () => true,
+  onFlush: async () => true,
   onDiscard: vi.fn(),
   onChange: vi.fn(),
   onRemove: async () => true,
 };
 
-it("uses a wrapped name link, readable prescription and one actions trigger rather than scattered editors", () => {
+it("uses a wrapped name link and provides direct prescription edits without an edit mode", () => {
   const html = renderToStaticMarkup(<WorkoutExerciseRow {...props} />);
   expect(html).toContain(
     `href="/households/${householdId}/workouts/exercises/${exercise.catalogExerciseId}"`,
   );
   expect(html).toContain(exercise.name);
   expect(html).toContain("break-words");
-  expect(html).toContain("2 sets × 8–12 controlled reps · Warm-up");
-  expect(html).toContain(exercise.note);
-  expect(html).not.toContain("<textarea");
   expect(html).toContain(`aria-label="Actions for ${exercise.name}"`);
-  expect(html).not.toContain("<input");
-  expect(html).not.toContain("lucide-book-open");
-  expect(html).not.toContain("Settings for");
-  expect(html).not.toContain('role="combobox"');
-});
-it("reveals original editable values and Done/Discard only in explicit edit mode", () => {
-  const html = renderToStaticMarkup(
-    <WorkoutExerciseRow {...props} editing canDiscard />,
-  );
-  expect(html).toContain(`aria-label="Name for ${exercise.name}"`);
+  expect(html).not.toContain('aria-label="Shared exercise name"');
   expect(html).toContain(`aria-label="Sets for ${exercise.name}"`);
   expect(html).toContain(`aria-label="Target for ${exercise.name}"`);
-  expect(html).toContain(`aria-label="Settings for ${exercise.name}"`);
-  expect(html).toMatch(
-    /id="([^"]+-role)">Role in this workout<\/[\s\S]*aria-labelledby="\1"/,
-  );
+  expect(html).toContain("Role in this workout");
   expect(html).toMatch(/role="combobox"[^>]*>[\s\S]*?Warm-up/);
   expect(html).toContain('value="8–12 controlled"');
-  expect(html).toContain(`aria-label="Workout note for ${exercise.name}"`);
-  expect(html).toContain("Note in this workout");
+  expect(html).toContain(`aria-label="Workout cue for ${exercise.name}"`);
   expect(html).toContain(exercise.note);
-  expect(html).toContain("Done");
-  expect(html).toContain("Discard");
+  expect(html).not.toContain("Done");
   expect(html).not.toContain(">Save<");
 });
 it("keeps read-only browsing available offline without enabling editing", () => {
@@ -98,7 +76,9 @@ it("keeps read-only browsing available offline without enabling editing", () => 
   expect(
     html.match(/<button[^>]*aria-label="Actions for[^>]*>/)?.[0],
   ).toContain('disabled=""');
-  expect(html).not.toContain("<input");
+  expect(html.match(/<input[^>]*aria-label="Sets for[^>]*>/)?.[0]).toContain(
+    'disabled=""',
+  );
 });
 it.each([false, true])(
   "keeps notes read-only while logging (free=%s)",
