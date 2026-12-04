@@ -70,8 +70,10 @@ workouts; training logs and set values remain private to their author.
 - Add the supplied A/B/C starter workouts. **Add exercise** searches the household
   catalog or creates a new movement. The searchable catalog is listed below the
   workouts. Name, measure, load convention and sides are shared across workouts;
-  sets, target ranges and exercise roles belong to each workout. Each placement
-  has a role setting: **Warm-up**, **Workout** (default), or **Stretching**.
+  sets, target ranges and exercise roles belong to each workout. In row edit
+  mode, **Role in this workout** sits beside Sets and Target: **Warm-up**,
+  **Workout** (default), or **Stretching**. The settings menu changes the shared
+  exercise's measure, load convention and sides.
   The same catalog movement can have different roles in different workouts (or
   slots); classification does not group, reorder, or split performance history.
   Roles freeze directly on session exercise rows. Reopening/correcting a log keeps

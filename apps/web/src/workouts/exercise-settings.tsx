@@ -1,9 +1,4 @@
-import {
-  type CatalogExercise,
-  type WorkoutExerciseRole,
-  workoutExerciseRoleOptions,
-  workoutExerciseRoleSchema,
-} from "@home-hub/shared/workouts";
+import type { CatalogExercise } from "@home-hub/shared/workouts";
 import {
   IconButton,
   MenuPopup,
@@ -20,16 +15,12 @@ export function ExerciseSettings({
   exercise,
   disabled,
   onChange,
-  includeMeasure = false,
-  role,
-  onRoleChange,
+  sharedInWorkouts = false,
   children,
 }: {
   exercise: Pick<CatalogExercise, "name" | "unit" | "load" | "unilateral">;
   disabled: boolean;
-  includeMeasure?: boolean;
-  role?: WorkoutExerciseRole;
-  onRoleChange?: (role: WorkoutExerciseRole) => void;
+  sharedInWorkouts?: boolean;
   children?: ReactNode;
   onChange: (
     patch: Partial<Pick<CatalogExercise, "unit" | "load" | "unilateral">>,
@@ -51,54 +42,32 @@ export function ExerciseSettings({
         }
       />
       <MenuPopup align="end">
-        {includeMeasure && (
+        {sharedInWorkouts && (
           <>
-            <div className="px-3 py-1 text-xs text-muted">Measure</div>
-            <MenuRadioGroup
-              aria-label="Measure"
-              value={exercise.unit}
-              onValueChange={(unit) => {
-                if (unit === "reps" || unit === "seconds") {
-                  onChange({ unit });
-                }
-              }}
-            >
-              <MenuRadioItem closeOnClick={false} value="reps">
-                Reps
-              </MenuRadioItem>
-              <MenuRadioItem closeOnClick={false} value="seconds">
-                Seconds
-              </MenuRadioItem>
-            </MenuRadioGroup>
+            <div className="px-3 py-1 text-xs text-muted">
+              Applies to all workouts using this exercise
+            </div>
             <MenuSeparator />
           </>
         )}
-        {onRoleChange && (
-          <>
-            <div className="px-3 py-1 text-xs text-muted">Role</div>
-            <MenuRadioGroup
-              aria-label="Role"
-              value={role ?? "workout"}
-              onValueChange={(value) => {
-                const parsed = workoutExerciseRoleSchema.safeParse(value);
-                if (parsed.success) {
-                  onRoleChange(parsed.data);
-                }
-              }}
-            >
-              {workoutExerciseRoleOptions.map((option) => (
-                <MenuRadioItem
-                  key={option.value}
-                  value={option.value}
-                  closeOnClick={false}
-                >
-                  {option.label}
-                </MenuRadioItem>
-              ))}
-            </MenuRadioGroup>
-            <MenuSeparator />
-          </>
-        )}
+        <div className="px-3 py-1 text-xs text-muted">Measure</div>
+        <MenuRadioGroup
+          aria-label="Measure"
+          value={exercise.unit}
+          onValueChange={(unit) => {
+            if (unit === "reps" || unit === "seconds") {
+              onChange({ unit });
+            }
+          }}
+        >
+          <MenuRadioItem closeOnClick={false} value="reps">
+            Reps
+          </MenuRadioItem>
+          <MenuRadioItem closeOnClick={false} value="seconds">
+            Seconds
+          </MenuRadioItem>
+        </MenuRadioGroup>
+        <MenuSeparator />
         <div className="px-3 py-1 text-xs text-muted">Load</div>
         <MenuRadioGroup
           aria-label="Load"
