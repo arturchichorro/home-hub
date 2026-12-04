@@ -683,7 +683,6 @@ export function CatalogExerciseEditor({
               <ExerciseSettings
                 exercise={value}
                 disabled={!enabled || mediaBusy}
-                includeMeasure
                 onChange={(patch) => editor.change(patch, true)}
               />
               {editor.persistedId && editor.hasChanges && !editor.error && (

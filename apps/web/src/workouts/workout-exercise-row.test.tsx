@@ -67,6 +67,7 @@ it("uses a wrapped name link, readable prescription and one actions trigger rath
   expect(html).not.toContain("<input");
   expect(html).not.toContain("lucide-book-open");
   expect(html).not.toContain("Settings for");
+  expect(html).not.toContain('role="combobox"');
 });
 it("reveals original editable values and Done/Discard only in explicit edit mode", () => {
   const html = renderToStaticMarkup(
@@ -75,6 +76,11 @@ it("reveals original editable values and Done/Discard only in explicit edit mode
   expect(html).toContain(`aria-label="Name for ${exercise.name}"`);
   expect(html).toContain(`aria-label="Sets for ${exercise.name}"`);
   expect(html).toContain(`aria-label="Target for ${exercise.name}"`);
+  expect(html).toContain(`aria-label="Settings for ${exercise.name}"`);
+  expect(html).toMatch(
+    /id="([^"]+-role)">Role in this workout<\/[\s\S]*aria-labelledby="\1"/,
+  );
+  expect(html).toMatch(/role="combobox"[^>]*>[\s\S]*?Warm-up/);
   expect(html).toContain('value="8–12 controlled"');
   expect(html).toContain("Done");
   expect(html).toContain("Discard");
@@ -121,5 +127,6 @@ it("keeps logging below the header at full width, with no shared edit controls o
   expect(html).not.toContain("8–12 controlled");
   expect(html).not.toContain("Settings for");
   expect(html).not.toContain('aria-label="Name for');
+  expect(html).not.toContain("Role in this workout");
   expect(html).not.toContain("Actions for");
 });
