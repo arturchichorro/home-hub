@@ -93,15 +93,11 @@ const render = (today: string, exerciseOnly = false) =>
     />,
   );
 
-it("shows actual sets, frozen roles, original occurrence dates and specific exercise/source links", () => {
+it("summarizes sessions and keeps their link to the original log", () => {
   const html = render("2026-11-10");
   expect(html).toContain("Frozen workout");
-  expect(html).toContain("Frozen movement");
-  expect(html).toContain("Warm-up");
-  expect(html).toContain("Left 8 / Right 6 reps");
-  expect(html).toContain("10 kg/hand");
-  expect(html).toContain("2026-11-08");
-  expect(html).toContain(`workouts/exercises/${exerciseId}`);
+  expect(html).toContain("1 exercise · 1 set");
+  expect(html).not.toContain("Left 8 / Right 6 reps");
   expect(html).toContain("Open original log");
 });
 it("keeps older notes read-only here without removing the original logger action", () => {
@@ -121,5 +117,9 @@ it("exercise-only history omits the parent session's note and retains source con
   expect(html).not.toContain("Private note");
   expect(html).not.toContain('aria-label="Log note"');
   expect(html).toContain("Frozen workout");
+  expect(html).toContain("Frozen movement");
+  expect(html).toContain("Warm-up");
   expect(html).toContain("Left 8 / Right 6 reps");
+  expect(html).toContain("10 kg/hand");
+  expect(html).toContain("2026-11-08");
 });

@@ -9,23 +9,19 @@ import {
   MenuTrigger,
   Settings,
 } from "@home-hub/ui-web";
-import type { ReactNode } from "react";
+
+type ExerciseSettingsProps = {
+  exercise: Pick<CatalogExercise, "name" | "unit" | "load" | "unilateral">;
+  onChange: (
+    patch: Partial<Pick<CatalogExercise, "unit" | "load" | "unilateral">>,
+  ) => void;
+};
 
 export function ExerciseSettings({
   exercise,
   disabled,
   onChange,
-  sharedInWorkouts = false,
-  children,
-}: {
-  exercise: Pick<CatalogExercise, "name" | "unit" | "load" | "unilateral">;
-  disabled: boolean;
-  sharedInWorkouts?: boolean;
-  children?: ReactNode;
-  onChange: (
-    patch: Partial<Pick<CatalogExercise, "unit" | "load" | "unilateral">>,
-  ) => void;
-}) {
+}: ExerciseSettingsProps & { disabled: boolean }) {
   return (
     <MenuRoot>
       <MenuTrigger
@@ -42,76 +38,73 @@ export function ExerciseSettings({
         }
       />
       <MenuPopup align="end">
-        {sharedInWorkouts && (
-          <>
-            <div className="px-3 py-1 text-xs text-muted">
-              Applies to all workouts using this exercise
-            </div>
-            <MenuSeparator />
-          </>
-        )}
-        <div className="px-3 py-1 text-xs text-muted">Measure</div>
-        <MenuRadioGroup
-          aria-label="Measure"
-          value={exercise.unit}
-          onValueChange={(unit) => {
-            if (unit === "reps" || unit === "seconds") {
-              onChange({ unit });
-            }
-          }}
-        >
-          <MenuRadioItem closeOnClick={false} value="reps">
-            Reps
-          </MenuRadioItem>
-          <MenuRadioItem closeOnClick={false} value="seconds">
-            Seconds
-          </MenuRadioItem>
-        </MenuRadioGroup>
-        <MenuSeparator />
-        <div className="px-3 py-1 text-xs text-muted">Load</div>
-        <MenuRadioGroup
-          aria-label="Load"
-          value={exercise.load}
-          onValueChange={(load) => {
-            if (
-              load === "per-hand" ||
-              load === "single" ||
-              load === "bodyweight"
-            ) {
-              onChange({ load });
-            }
-          }}
-        >
-          <MenuRadioItem closeOnClick={false} value="per-hand">
-            kg per hand
-          </MenuRadioItem>
-          <MenuRadioItem closeOnClick={false} value="single">
-            kg total
-          </MenuRadioItem>
-          <MenuRadioItem closeOnClick={false} value="bodyweight">
-            Bodyweight
-          </MenuRadioItem>
-        </MenuRadioGroup>
-        <MenuSeparator />
-        <MenuRadioGroup
-          aria-label="Sides"
-          value={exercise.unilateral ? "each" : "together"}
-          onValueChange={(side) => onChange({ unilateral: side === "each" })}
-        >
-          <MenuRadioItem closeOnClick={false} value="together">
-            Both sides together
-          </MenuRadioItem>
-          <MenuRadioItem closeOnClick={false} value="each">
-            Each side
-          </MenuRadioItem>
-        </MenuRadioGroup>
-        {children && (
-          <>
-            <MenuSeparator />
-            {children}
-          </>
-        )}
+        <ExerciseSettingsItems exercise={exercise} onChange={onChange} />
       </MenuPopup>
     </MenuRoot>
+  );
+}
+
+export function ExerciseSettingsItems({
+  exercise,
+  onChange,
+}: ExerciseSettingsProps) {
+  return (
+    <>
+      <div className="px-3 py-1 text-xs text-muted">Measure</div>
+      <MenuRadioGroup
+        aria-label="Measure"
+        value={exercise.unit}
+        onValueChange={(unit) => {
+          if (unit === "reps" || unit === "seconds") {
+            onChange({ unit });
+          }
+        }}
+      >
+        <MenuRadioItem closeOnClick={false} value="reps">
+          Reps
+        </MenuRadioItem>
+        <MenuRadioItem closeOnClick={false} value="seconds">
+          Seconds
+        </MenuRadioItem>
+      </MenuRadioGroup>
+      <MenuSeparator />
+      <div className="px-3 py-1 text-xs text-muted">Load</div>
+      <MenuRadioGroup
+        aria-label="Load"
+        value={exercise.load}
+        onValueChange={(load) => {
+          if (
+            load === "per-hand" ||
+            load === "single" ||
+            load === "bodyweight"
+          ) {
+            onChange({ load });
+          }
+        }}
+      >
+        <MenuRadioItem closeOnClick={false} value="per-hand">
+          kg per hand
+        </MenuRadioItem>
+        <MenuRadioItem closeOnClick={false} value="single">
+          kg total
+        </MenuRadioItem>
+        <MenuRadioItem closeOnClick={false} value="bodyweight">
+          Bodyweight
+        </MenuRadioItem>
+      </MenuRadioGroup>
+      <MenuSeparator />
+      <MenuRadioGroup
+        aria-label="Sides"
+        value={exercise.unilateral ? "each" : "together"}
+        onValueChange={(side) => onChange({ unilateral: side === "each" })}
+      >
+        <MenuRadioItem closeOnClick={false} value="together">
+          Both sides together
+        </MenuRadioItem>
+        <MenuRadioItem closeOnClick={false} value="each">
+          Each side
+        </MenuRadioItem>
+      </MenuRadioGroup>
+    </>
   );
 }

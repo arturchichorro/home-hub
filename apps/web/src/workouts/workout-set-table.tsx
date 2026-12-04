@@ -1,6 +1,7 @@
 import type { WorkoutExercise } from "@home-hub/shared/workouts";
 import {
   Button,
+  Check,
   ConfirmationPopover,
   History,
   IconButton,
@@ -186,11 +187,13 @@ function WorkoutSetRows({
 
   if (saving) {
     status = "Saving…";
+  } else if (error) {
+    status = "Save failed";
   } else if (invalid) {
     status = "Invalid";
   } else if (state.dirty.has(key)) {
     status = validSet ? "Unsaved" : "Incomplete";
-  } else if (validSet) {
+  } else if (state.recorded.has(key)) {
     status = "Saved";
   }
 
@@ -210,7 +213,6 @@ function WorkoutSetRows({
     </IconButton>
   );
   const columns = fields.length + 2;
-  const showStatus = status !== "" && status !== "Saved";
 
   return (
     <tbody
@@ -231,8 +233,28 @@ function WorkoutSetRows({
     >
       <tr>
         <th scope="row" className="text-left font-normal">
-          <span className="sr-only">Set </span>
-          {round}
+          <span className="inline-flex items-center gap-1">
+            <span
+              className="inline-flex size-4 shrink-0 items-center justify-center"
+              aria-hidden="true"
+              data-set-status={status || undefined}
+            >
+              {saving ? (
+                <span className="size-3 rounded-full border border-current border-r-transparent motion-safe:animate-spin" />
+              ) : error || invalid ? (
+                <span className="font-semibold text-danger">!</span>
+              ) : status === "Saved" ? (
+                <Check className="size-3.5" />
+              ) : status ? (
+                <span className="size-1.5 rounded-full bg-current" />
+              ) : null}
+            </span>
+            <span className="sr-only">Set </span>
+            {round}
+          </span>
+          <span className="sr-only" role="status">
+            {status}
+          </span>
         </th>
         {fields.map((field) => {
           const weight = field === "weightKg";
@@ -268,9 +290,6 @@ function WorkoutSetRows({
           );
         })}
         <td className="p-0 text-right">
-          <span className="sr-only" role="status">
-            {status}
-          </span>
           {removable &&
             (state.recorded.has(key) ? (
               <ConfirmationPopover
@@ -284,14 +303,9 @@ function WorkoutSetRows({
             ))}
         </td>
       </tr>
-      {(showStatus || invalid || error) && (
+      {(invalid || error) && (
         <tr>
           <td colSpan={columns} className="pb-2">
-            {showStatus && (
-              <span aria-hidden="true" className="text-xs text-muted">
-                {status}
-              </span>
-            )}
             {Object.entries(validation).map(([field, message]) => (
               <p
                 key={field}

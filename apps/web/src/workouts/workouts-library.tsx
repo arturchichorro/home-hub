@@ -61,15 +61,6 @@ export function WorkoutsLibrary({ householdId }: { householdId: string }) {
         >
           <History aria-hidden="true" className="size-4" />
         </IconButton>
-        <IconButton
-          aria-label="Add workout"
-          title="Add workout"
-          className="size-7!"
-          disabled={!enabled || busy}
-          onClick={() => setCreating(true)}
-        >
-          <Plus aria-hidden="true" className="size-4" />
-        </IconButton>
       </div>
     ),
     [enabled, busy, householdId, navigate],
@@ -108,6 +99,18 @@ export function WorkoutsLibrary({ householdId }: { householdId: string }) {
       aria-label="Workouts"
       aria-busy={result.type !== "complete"}
     >
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="font-semibold">Workouts</h2>
+        <IconButton
+          aria-label="Add workout"
+          title="Add workout"
+          className="size-7!"
+          disabled={!enabled || busy || creating}
+          onClick={() => setCreating(true)}
+        >
+          <Plus aria-hidden="true" className="size-4" />
+        </IconButton>
+      </div>
       {error && (
         <InlineAlert role="alert" variant="danger">
           {error}
