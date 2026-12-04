@@ -122,7 +122,7 @@ export function ExerciseDetailPage({
         />
       )}
       <div className="grid gap-2">
-        <h2 className="text-sm font-medium">History</h2>
+        <h2 className="py-2 font-semibold">History</h2>
         <TrainingHistoryPage
           householdId={householdId}
           exerciseId={exerciseId}

@@ -73,6 +73,8 @@ export function ExerciseRowActions({
   name,
   disabled,
   onEdit,
+  editLabel = "Edit",
+  items,
   onRemove,
   removeLabel = "Delete",
   message,
@@ -81,6 +83,8 @@ export function ExerciseRowActions({
   name: string;
   disabled: boolean;
   onEdit?: (() => void) | undefined;
+  editLabel?: string;
+  items?: ReactNode;
   onRemove?:
     | (() => boolean | undefined | Promise<boolean | undefined>)
     | undefined;
@@ -133,7 +137,7 @@ export function ExerciseRowActions({
       wrapper
         ?.closest("section")
         ?.querySelector<HTMLElement>(
-          'button[aria-label="Add catalog exercise"]',
+          'button[aria-label="Add catalog exercise"], button[title="Add exercise"]',
         ) ??
       [
         ...document.querySelectorAll<HTMLAnchorElement>(
@@ -193,15 +197,16 @@ export function ExerciseRowActions({
         >
           {onEdit && (
             <MenuItem
-              aria-label={`Edit ${name}`}
+              aria-label={`${editLabel} ${name}`}
               onClick={() => {
                 skipFocus.current = true;
                 onEdit();
               }}
             >
-              Edit
+              {editLabel}
             </MenuItem>
           )}
+          {items}
           {onRemove && (
             <MenuItem
               variant="danger"

@@ -8,11 +8,6 @@ import {
 import { mutators } from "@home-hub/shared/zero/mutators";
 import { queries } from "@home-hub/shared/zero/queries";
 import {
-  AccordionHeader,
-  AccordionItem,
-  AccordionPanel,
-  AccordionRoot,
-  AccordionTrigger,
   Button,
   DialogPopup,
   DialogRoot,
@@ -40,7 +35,7 @@ import {
 import { useRetainedHistory } from "./use-retained-history";
 import { WorkoutExercises, WorkoutText } from "./workout-fields";
 import { WorkoutHistoryEntry } from "./workout-history-entry";
-import { type WorkoutLog, WorkoutLogActions } from "./workout-log";
+import type { WorkoutLog } from "./workout-log";
 import {
   type WorkoutEditorState,
   WorkoutLogEditor,
@@ -463,6 +458,7 @@ function WorkoutDetailPage({
               true,
             );
           }}
+          canResume={logs.some((log) => log.completedOn === day)}
           onStartLogging={async () => startLog()}
           onCloseLogging={closeLog}
           logging={
@@ -492,42 +488,29 @@ function WorkoutDetailPage({
       ) : (
         <p className="text-sm text-muted">Workout template removed.</p>
       )}
-      {form && (
-        <div className="flex justify-end" data-log-actions>
-          <WorkoutLogActions onClose={closeLog} />
-        </div>
-      )}
       {workout && (
-        <section className="grid gap-1" aria-label="Workout notes">
-          <AccordionRoot>
-            <AccordionItem value="notes">
-              <AccordionHeader render={(props) => <h2 {...props} />}>
-                <AccordionTrigger>Notes</AccordionTrigger>
-              </AccordionHeader>
-              <AccordionPanel>
-                <WorkoutText
-                  label="Notes"
-                  value={workout.notes ?? ""}
-                  multiline
-                  disabled={disabled}
-                  readOnly={!!form}
-                  onSave={(notes) =>
-                    perform(
-                      mutators.workouts.update({
-                        ...scope(),
-                        changes: { notes },
-                      }),
-                      true,
-                    )
-                  }
-                />
-              </AccordionPanel>
-            </AccordionItem>
-          </AccordionRoot>
+        <section className="grid min-w-0 gap-1" aria-label="Workout notes">
+          <WorkoutText
+            label="Workout note"
+            placeholder="Add workout note…"
+            value={workout.notes ?? ""}
+            multiline
+            disabled={disabled}
+            readOnly={!!form}
+            onSave={(notes) =>
+              perform(
+                mutators.workouts.update({
+                  ...scope(),
+                  changes: { notes },
+                }),
+                true,
+              )
+            }
+          />
         </section>
       )}
       <section className="min-w-0">
-        <h2 className="flex items-center gap-2 py-3 text-sm font-medium">
+        <h2 className="flex items-center gap-2 py-3 font-semibold">
           <History aria-hidden="true" className="size-4" />
           History
         </h2>

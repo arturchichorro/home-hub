@@ -58,10 +58,11 @@ workouts; training logs and set values remain private to their author.
   comments, with seamless editing and autosave on pause, blur, or Enter. When
   absent, the same right-hand message icon adds and focuses the note input.
   Private notes are not accordions and update independently of set corrections.
-- History appears as actual sets save; there is no finish-workout step. It shows
-  recorded exercises, sets, reps/seconds, sides and weights, condensing matching
-  sets. Existing note-only groupings remain visible as “No sets logged.” A partial
-  row does not prevent complete rows from saving.
+- History appears as actual sets save. Rows show a compact exercise/set count;
+  open a session for its full sets. Note-only sessions show “No sets logged.”
+  Set numbers have small save-status icons; validation and retry stay beside
+  the affected set. **Done** exits the logger, not a separate save or completion
+  step. A partial set does not prevent complete rows from saving.
 - Logs capture only the workout title and exercise definitions, never shared
   workout notes. The Notes section always shows the current shared notes, even
   when opening history. Private log notes remain separate. Historical edits
@@ -70,11 +71,11 @@ workouts; training logs and set values remain private to their author.
 - Add the supplied A/B/C starter workouts. **Add exercise** searches the household
   catalog or creates a new movement. The searchable catalog is listed below the
   workouts. Name, measure, load convention and sides are shared across workouts;
-  sets, target ranges and exercise roles belong to each workout. In row edit
-  mode, **Role in this workout** sits beside Sets and Target: **Warm-up**,
-  **Workout** (default), or **Stretching**. The settings menu changes the shared
-  exercise's measure, load convention and sides. **Note in this workout** is an
-  optional cue for that placement. It is visible while logging and freezes with
+  sets, target ranges and roles belong to each workout and can be edited directly
+  on its exercise rows. **Role in this workout** can be **Warm-up**, **Workout**
+  (default), or **Stretching**. The row actions menu changes the shared exercise's
+  name, measure, load convention and sides. **Add cue** adds an optional note to
+  that placement. It is visible while logging and freezes with
   the session prescription once saved. It is not a private session note.
   The same catalog movement can have different roles in different workouts (or
   slots); classification does not group, reorder, or split performance history.
@@ -88,22 +89,20 @@ workouts; training logs and set values remain private to their author.
   or Enter. Its settings menu edits measure, load and sides, including before
   naming a new movement. Escape discards unsaved text; blank entries are not
   stored. Duplicate names are rejected without merging or losing the draft.
-  Standalone creation does not add a workout slot. **Reorder** in the catalog header
-  reveals shared-order handles: mouse drag, touch hold, or Space/arrow keys. Pending
-  order saves and active drags block leaving reorder mode and PWA updates. Normal
-  browsing has no drag handles/disabled-drag semantics; workout ordering is independent.
+  Standalone creation does not add a workout slot. Use the row grips to reorder
+  the unfiltered catalog directly: mouse drag, touch hold, or Space/arrow keys.
+  Search and active edits disable reordering. Pending moves and active drags
+  block PWA updates. Workout and in-workout exercise order are independent.
 - Delete a catalog exercise with its trash button and small confirmation popover.
   It disappears from the catalog/picker and all current workout slots. Completed
   logs, measurements, private notes and stored media remain intact. There is no
   archive or restore flow; reusing its name creates a fresh ID without old photos.
 
-- Exercise pictures lead the shared rows in the catalog, exercise detail and every
-  workout using that movement. Uploads, deletion and picture ordering appear only in
-  explicit editing mode and remain shared, not per-slot or private log attachments.
-  Done cannot hide an in-flight upload/reorder/removal. Reorder by mouse
-  drag, touch hold, or Space and arrow keys; failed saves roll back with an error. The viewer supports navigation;
-  while logging, reference pictures remain viewable but shared media editing is
-  hidden. Opening the viewer never saves or replaces the in-memory log form.
+- Exercise pictures lead the rows in the catalog, exercise detail and workouts.
+  Manage photos on the exercise detail page: changes are shared, not per-slot
+  or private log attachments. Reorder by mouse drag, touch hold, or Space and
+  arrow keys; failed saves roll back with an error. Reference pictures remain
+  viewable during logging. Opening the viewer never saves or replaces the log form.
   Still JPEG/PNG/WebP use the existing shared-media pipeline; video and animation
   support remains deferred.
 
@@ -124,7 +123,7 @@ changing their dates; backdated creation and exercise reordering are not offered
 
 The History icon opens a newest-first private timeline of workouts and free
 training, paged twenty sessions at a time. Each entry shows its frozen title/name,
-original date, actual exercises/sets and private note. Only today’s note edits
+original date, exercise/set count and private note. Only today’s note edits
 inline; past notes and all set summaries are read-only here. The explicit source
 log action still permits deliberate historical corrections in the original logger;
 there is no global age lock. Destructive actions stay in that logger. Retained
@@ -145,9 +144,8 @@ measurements cleared, prevent stale devices from recreating removed data.
 
 ## Exercise details and history
 
-Compact detail actions in the catalog, workout rows and recorded history open an
-exercise page without replacing existing inline editing. Active pages reuse the
-shared name/measure/load/side editor and gallery. Those edits never rewrite frozen
+Exercise names in the catalog and workout rows link to the exercise detail page.
+Active pages show the shared name/measure/load/side editor and gallery directly. Those edits never rewrite frozen
 performances. Removed catalog entries remain readable through your own recorded
 history, without catalog/media editing.
 
