@@ -47,6 +47,7 @@ export function HomeHubZeroProvider({
       onUpdateNeeded={requireAppUpdate}
     >
       <ZeroAuthRefresh
+        accessToken={accessToken}
         onAccessTokenRefreshed={onAccessTokenRefreshed}
         onSessionExpired={onSessionExpired}
       />
