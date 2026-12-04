@@ -53,6 +53,40 @@ describe("refreshAccessToken", () => {
     });
   });
 
+  it("waits for the shared cookie lock before refreshing and serializes logout", async () => {
+    const queued: Array<() => Promise<void>> = [];
+    const request = vi.fn(
+      (_name: string, _options: object, run: () => Promise<unknown>) =>
+        new Promise((resolve) => {
+          queued.push(async () => resolve(await run()));
+        }),
+    );
+    vi.stubGlobal("navigator", { locks: { request } });
+    fetchMock
+      .mockResolvedValueOnce(Response.json({ accessToken: "renewed" }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+    const refreshing = refreshAccessToken();
+    const loggingOut = logout();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(request.mock.calls.map(([name]) => name)).toEqual([
+      "home-hub-auth-cookie",
+      "home-hub-auth-cookie",
+    ]);
+
+    await queued[0]?.();
+    await expect(refreshing).resolves.toEqual({
+      kind: "success",
+      accessToken: "renewed",
+    });
+    await queued[1]?.();
+    await loggingOut;
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      "/api/auth/refresh",
+      "/api/auth/logout",
+    ]);
+  });
+
   it("allows another refresh after the active request settles", async () => {
     fetchMock
       .mockResolvedValueOnce(Response.json({ accessToken: "first-token" }))
