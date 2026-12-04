@@ -22,6 +22,7 @@ export const workoutExerciseRoleLabel = (
   )?.label ?? "Workout";
 
 const title = z.string().trim().min(1).max(150);
+export const workoutExerciseNoteMaxLength = 1000;
 
 export const workoutExerciseSchema = z
   .object({
@@ -32,6 +33,7 @@ export const workoutExerciseSchema = z
     name: title,
     sets: z.number().int().min(1).max(10),
     target: z.string().max(100),
+    note: z.string().max(workoutExerciseNoteMaxLength).optional(),
     unit: z.enum(["reps", "seconds"]),
     unilateral: z.boolean(),
     load: z.enum(["per-hand", "single", "bodyweight"]),
@@ -239,6 +241,7 @@ export function workoutExercisesFromRows(
     exerciseId: string;
     sets: number;
     target: string;
+    note?: string | null | undefined;
     role?: string | null | undefined;
     exercise:
       | {
@@ -266,6 +269,7 @@ export function workoutExercisesFromRows(
         unilateral: row.exercise.unilateral,
         sets: row.sets,
         target: row.target,
+        ...(row.note ? { note: row.note } : {}),
         role: row.role ?? "workout",
       };
     }),

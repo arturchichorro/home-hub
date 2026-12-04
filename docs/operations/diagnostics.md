@@ -4,8 +4,10 @@ The API emits stable error codes, controlled operation names, fixed catalogue
 messages and validated repository-relative source locations. No raw SQL, error
 prose, request bodies/arguments, full stacks or arbitrary request IDs are logged.
 HTTP operations describe the endpoint: `database.readiness` measures a health
-check, not a user's action. A named Zero query or mutation can fail even when the
-HTTP envelope returns 200. Selected failed actions carry a separate allowlisted
+check, not a user's action. The API logs at most one successful Docker readiness
+probe per minute per process. Failed probes and manual `/api/health` or
+`/api/ready` requests are not sampled by the API. A named Zero query or mutation
+can fail even when the HTTP envelope returns 200. Selected failed actions carry a separate allowlisted
 `zeroAction` (for example `calendar.habit`), not argument values or client-supplied
 names. An approved mutation emits `zero_mutation_succeeded` after Zero's
 per-mutation commit receipt, not for rollback, rejection or already-processed

@@ -1,8 +1,19 @@
 import {
   type WorkoutExercise,
+  workoutExerciseNoteMaxLength,
   workoutExerciseRoleLabel,
+  workoutExerciseRoleOptions,
+  workoutExerciseRoleSchema,
 } from "@home-hub/shared/workouts";
-import { Button, Input } from "@home-hub/ui-web";
+import {
+  Button,
+  Input,
+  SelectItem,
+  SelectPopup,
+  SelectRoot,
+  SelectTrigger,
+  Textarea,
+} from "@home-hub/ui-web";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ExerciseDetailLink } from "./exercise-detail-link";
 import { ExerciseMedia } from "./exercise-media";
@@ -135,9 +146,7 @@ export function WorkoutExerciseRow({
               <ExerciseSettings
                 exercise={exercise}
                 disabled={disabled || mediaBusy}
-                includeMeasure
-                role={exercise.role ?? "workout"}
-                onRoleChange={(role) => onChange({ role }, true)}
+                sharedInWorkouts
                 onChange={(patch) => onChange(patch, true)}
               />
               {canDiscard && (
@@ -231,8 +240,57 @@ export function WorkoutExerciseRow({
                 onValueChange={(target) => onChange({ target })}
               />
             </label>
+            <div className="grid gap-1 text-xs text-muted">
+              <span id={`${fieldsId}-role`}>Role in this workout</span>
+              <SelectRoot
+                value={exercise.role ?? "workout"}
+                items={workoutExerciseRoleOptions}
+                disabled={disabled || mediaBusy}
+                onValueChange={(value) => {
+                  const role = workoutExerciseRoleSchema.safeParse(value);
+                  if (role.success) {
+                    onChange({ role: role.data }, true);
+                  }
+                }}
+              >
+                <SelectTrigger
+                  aria-labelledby={`${fieldsId}-role`}
+                  className="h-8! w-auto! min-w-32 text-foreground"
+                />
+                <SelectPopup>
+                  {workoutExerciseRoleOptions.map(({ value, label }) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectPopup>
+              </SelectRoot>
+            </div>
           </div>
         )}
+        {editing ? (
+          <label
+            htmlFor={`${fieldsId}-note`}
+            className="grid min-w-0 gap-1 pb-1 pl-1 text-xs text-muted"
+          >
+            <span>Note in this workout</span>
+            <Textarea
+              id={`${fieldsId}-note`}
+              aria-label={`Workout note for ${exercise.name}`}
+              className="min-h-12 text-sm text-foreground"
+              placeholder="Optional cue or instruction"
+              rows={2}
+              maxLength={workoutExerciseNoteMaxLength}
+              value={exercise.note ?? ""}
+              disabled={disabled}
+              onChange={(event) => onChange({ note: event.target.value })}
+            />
+          </label>
+        ) : exercise.note?.trim() ? (
+          <p className="wrap-anywhere whitespace-pre-wrap text-sm text-muted">
+            {exercise.note}
+          </p>
+        ) : null}
         {logging && (
           <WorkoutExerciseSets
             exercise={exercise}

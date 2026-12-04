@@ -63,6 +63,7 @@ function fixture(overrides: Partial<WorkoutExercise> = {}) {
     role: "workout",
     plannedSets: 2,
     target: movement.target,
+    note: "",
     performedOn: "2026-11-10",
     performedAt: 1,
     deletedAt: null,

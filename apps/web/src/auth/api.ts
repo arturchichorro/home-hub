@@ -57,11 +57,23 @@ async function requestAccessTokenRefresh({
   return { kind: "success", accessToken };
 }
 
+function withSessionCookieLock<T>(
+  run: () => Promise<T>,
+  options: SessionRequestOptions = {},
+): Promise<T> {
+  // Refresh rotates the shared cookie; logout must read and clear the latest one.
+  const locks = globalThis.navigator?.locks;
+  return locks ? locks.request("home-hub-auth-cookie", options, run) : run();
+}
+
 export function refreshAccessToken(
   options?: SessionRequestOptions,
 ): Promise<RefreshAccessTokenResult> {
   if (!activeRefreshRequest) {
-    activeRefreshRequest = requestAccessTokenRefresh(options).finally(() => {
+    activeRefreshRequest = withSessionCookieLock(
+      () => requestAccessTokenRefresh(options),
+      options,
+    ).finally(() => {
       activeRefreshRequest = undefined;
     });
   }
@@ -165,10 +177,9 @@ export async function signup(request: SignupRequest): Promise<SignupResult> {
 }
 
 export async function logout(): Promise<void> {
-  const logoutResponse = await fetch("/api/auth/logout", {
-    method: "POST",
-    credentials: "include",
-  });
+  const logoutResponse = await withSessionCookieLock(() =>
+    fetch("/api/auth/logout", { method: "POST", credentials: "include" }),
+  );
 
   if (!logoutResponse.ok) {
     throw new Error("Failed to log out");

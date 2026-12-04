@@ -426,6 +426,37 @@ describe.runIf(Boolean(databaseUrl))(
       },
     );
 
+    it("freezes workout exercise notes on the session without attaching them to free training", async () => {
+      const saveNote = (note: string) =>
+        run("workouts.editExercises", {
+          householdId,
+          workoutId,
+          optimisticTimestamp: Date.now(),
+          creates: [],
+          updates: [{ exerciseId: slotId, changes: { note } }],
+          deletes: [],
+        });
+      await saveNote("Pause at the bottom.\nDrive up slowly.");
+      const template = args(true);
+      await run("training.saveSet", template);
+      await saveNote("");
+      const free = args();
+      await run("training.saveSet", free);
+
+      const sessions = await query();
+      expect(
+        sessions.find((row) => row.id === template.logId)?.exercises[0]?.note,
+      ).toBe("Pause at the bottom.\nDrive up slowly.");
+      expect(
+        sessions.find((row) => row.id === free.logId)?.exercises[0]?.note,
+      ).toBe("");
+      const [placement] = await client.db
+        .select({ note: workoutExercises.note })
+        .from(workoutExercises)
+        .where(eq(workoutExercises.workoutId, workoutId));
+      expect(placement?.note).toBe("");
+    });
+
     it("preserves frozen conventions, dates and private notes when correcting a retired catalog exercise", async () => {
       const input = args(true);
       await run("training.saveSet", input);

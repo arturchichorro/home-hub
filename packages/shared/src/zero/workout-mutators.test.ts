@@ -946,7 +946,7 @@ describe("shared exercise catalog", () => {
       starter.exercises.map((e) => e.name),
     );
   });
-  it("shares name/measure/load/sides but keeps prescriptions local", async () => {
+  it("shares name/measure/load/sides but keeps prescriptions and notes local", async () => {
     const { tx, data } = setup();
     data.workouts?.push({
       id: other,
@@ -960,6 +960,7 @@ describe("shared exercise catalog", () => {
       workoutId: other,
       sets: 4,
       target: "Other target",
+      note: "Other cue",
     });
     await edit(tx, {
       updates: [
@@ -972,6 +973,7 @@ describe("shared exercise catalog", () => {
             unilateral: true,
             sets: 3,
             target: "20–30",
+            note: "Keep the tempo even",
           },
         },
       ],
@@ -986,10 +988,10 @@ describe("shared exercise catalog", () => {
       data.workoutExercises?.find(
         (e) => e.id === first.id && e.workoutId === workoutId,
       ),
-    ).toMatchObject({ sets: 3, target: "20–30" });
+    ).toMatchObject({ sets: 3, target: "20–30", note: "Keep the tempo even" });
     expect(
       data.workoutExercises?.find((e) => e.workoutId === other),
-    ).toMatchObject({ sets: 4, target: "Other target" });
+    ).toMatchObject({ sets: 4, target: "Other target", note: "Other cue" });
 
     const detail = await tx.run(
       queries.workouts.detail.fn({

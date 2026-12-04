@@ -462,7 +462,7 @@ export const workoutMutatorDefinitions = {
           throw new Error("Exercise update not allowed");
         }
 
-        const { sets, target, role, catalogExerciseId, ...shared } =
+        const { sets, target, note, role, catalogExerciseId, ...shared } =
           update.changes;
         const exerciseId = catalogExerciseId ?? row.exerciseId;
         const catalog = await tx.run(
@@ -483,6 +483,7 @@ export const workoutMutatorDefinitions = {
         if (
           sets !== undefined ||
           target !== undefined ||
+          note !== undefined ||
           role !== undefined ||
           catalogExerciseId !== undefined
         ) {
@@ -492,6 +493,7 @@ export const workoutMutatorDefinitions = {
             exerciseId,
             ...(sets === undefined ? {} : { sets }),
             ...(target === undefined ? {} : { target }),
+            ...(note === undefined ? {} : { note }),
             ...(role === undefined ? {} : { role }),
             updatedAt: now,
           });
@@ -514,6 +516,7 @@ export const workoutMutatorDefinitions = {
           exerciseId,
           sets: definition.sets,
           target: definition.target,
+          note: definition.note ?? "",
           role: definition.role ?? "workout",
           sortKey: bottom,
           createdAt: now,
@@ -602,6 +605,7 @@ export const workoutMutatorDefinitions = {
           exerciseId,
           sets: definition.sets,
           target: definition.target,
+          note: "",
           role: "workout",
           sortKey: (content.exercises.length - exerciseIndex) * 1024,
           createdAt: now,

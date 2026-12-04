@@ -55,6 +55,7 @@ export function installApiObservability(
   app: Hono<ObservabilityEnv>,
   { logger }: { logger: StructuredLogger },
 ) {
+  let lastSuccessfulProbeAt = -Infinity;
   app.use(
     "*",
     requestId({
@@ -79,6 +80,19 @@ export function installApiObservability(
 
       const route = loggedRoute(c);
       const status = c.res.status;
+      // Docker probes every 10 seconds. Keep one routine success per minute;
+      // failures and ordinary diagnostic requests always retain their records.
+      if (
+        route === "/api/ready" &&
+        c.req.method === "GET" &&
+        status === 200 &&
+        c.req.header("X-Home-Hub-Probe") === "container-readiness"
+      ) {
+        if (startedAt - lastSuccessfulProbeAt < 60_000) {
+          return;
+        }
+        lastSuccessfulProbeAt = startedAt;
+      }
       const failure =
         status >= 400 ? diagnosticContext.getStore()?.failure : undefined;
       const error = c.error ?? failure?.error;

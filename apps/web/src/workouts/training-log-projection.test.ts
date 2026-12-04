@@ -37,6 +37,7 @@ it("projects normalized prescriptions, extras, roles and original IDs without st
     unilateral: false,
     plannedSets: 3,
     target: "10",
+    note: "Pause for a count",
     performedOn: session.completedOn,
     performedAt: 1,
     deletedAt: null,
@@ -51,6 +52,7 @@ it("projects normalized prescriptions, extras, roles and original IDs without st
     role: "workout" as const,
     plannedSets: null,
     target: null,
+    note: "",
   };
   const source = { ...session, exercises: [extra, row] };
   const before = structuredClone(source);
@@ -67,7 +69,9 @@ it("projects normalized prescriptions, extras, roles and original IDs without st
     name: row.name,
     sets: 3,
     target: "10",
+    note: "Pause for a count",
   });
+  expect(definition.exercises[1]?.note).toBeUndefined();
   expect(view.sessionExerciseIds?.[slot]).toBe(row.id);
   expect(view.logOnlyExerciseIds).toEqual([extra.exerciseId]);
   expect(source).toEqual(before);

@@ -91,6 +91,7 @@ async function retireExercise(
     role: "workout",
     plannedSets: null,
     target: null,
+    note: "",
   });
 }
 
@@ -263,6 +264,7 @@ export const trainingMutators = {
           role: placement?.role ?? "workout",
           plannedSets: placement?.sets ?? null,
           target: placement?.target ?? null,
+          note: placement?.note ?? "",
           performedOn: existing?.completedOn ?? args.completedOn,
           performedAt: existing?.completedAt ?? now,
           deletedAt: null,
