@@ -127,6 +127,8 @@ function CalendarMediaContent({
   const work = useRef(false);
   const callback = useRef(onBusyChange);
   callback.current = onBusyChange;
+  const latestSession = useRef(session);
+  latestSession.current = session;
 
   function notify(active: boolean) {
     work.current = active;
@@ -179,32 +181,18 @@ function CalendarMediaContent({
     }
   }, [selectedId, viewer.url, images, session, householdId, itemId]);
 
-  async function upload(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-
-    if (!file || busy || !writable) {
-      return;
-    }
-
-    const allowUpdate = blockAppUpdate();
-    setBusy(true);
-    notify(true);
-    setError(undefined);
-
+  async function uploadPicture(
+    file: File,
+  ): Promise<"success" | "unauthorized" | { error: string }> {
     try {
       const type = stillImageContentTypeSchema.safeParse(file.type);
 
       if (!type.success) {
-        setError("Choose a still JPEG, PNG or WebP image.");
-
-        return;
+        return { error: "Choose a still JPEG, PNG or WebP image." };
       }
 
       if (file.size > maxStillImageByteSize) {
-        setError("Choose an image up to 10 MiB.");
-
-        return;
+        return { error: "Choose an image up to 10 MiB." };
       }
 
       const dimensions = await readImageDimensions(file);
@@ -215,22 +203,18 @@ function CalendarMediaContent({
       });
 
       if (!metadata.success) {
-        setError("Choose an image up to 16,384 pixels per side.");
-
-        return;
+        return { error: "Choose an image up to 16,384 pixels per side." };
       }
 
       const pending = await requestCalendarImageUpload({
-        accessToken: session.accessToken,
+        accessToken: latestSession.current.accessToken,
         householdId,
         itemId,
         ...metadata.data,
       });
 
       if (pending.kind === "unauthorized") {
-        session.onSessionExpired();
-
-        return;
+        return "unauthorized";
       }
 
       if (pending.kind !== "success") {
@@ -248,23 +232,75 @@ function CalendarMediaContent({
       }
 
       const confirmed = await confirmCalendarImage({
-        accessToken: session.accessToken,
+        accessToken: latestSession.current.accessToken,
         householdId,
         itemId,
         attachmentId: pending.attachmentId,
       });
 
       if (confirmed.kind === "unauthorized") {
-        session.onSessionExpired();
-      } else if (confirmed.kind === "invalid_upload") {
-        setError(
-          "This image is invalid or animated. Choose a still JPEG, PNG or WebP image.",
-        );
-      } else if (confirmed.kind !== "success") {
+        return "unauthorized";
+      }
+      if (confirmed.kind === "invalid_upload") {
+        return {
+          error:
+            "This image is invalid or animated. Choose a still JPEG, PNG or WebP image.",
+        };
+      }
+      if (confirmed.kind !== "success") {
         throw new Error("Confirmation failed");
       }
+      return "success";
     } catch {
-      setError("Unable to upload this picture. Try again.");
+      return { error: "Unable to upload this picture. Try again." };
+    }
+  }
+
+  async function upload(event: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.currentTarget.files ?? []);
+    event.currentTarget.value = "";
+    if (!files.length || work.current || !writable) {
+      return;
+    }
+
+    const allowUpdate = blockAppUpdate();
+    setBusy(true);
+    notify(true);
+    setError(undefined);
+
+    try {
+      let failed = 0;
+      const details: string[] = [];
+      // Queue one picture at a time; large selections shouldn't start dozens of
+      // decodes and uploads at once. A bad file must not skip the rest.
+      for (const [index, file] of files.entries()) {
+        const result = await uploadPicture(file);
+        if (result === "unauthorized") {
+          failed += files.length - index;
+          details.push(
+            "The session expired. Retry the remaining pictures after reconnecting.",
+          );
+          latestSession.current.onSessionExpired();
+          break;
+        }
+        if (result !== "success") {
+          failed += 1;
+          if (details.length < 3) {
+            details.push(
+              files.length === 1
+                ? result.error
+                : `${file.name}: ${result.error}`,
+            );
+          }
+        }
+      }
+      if (failed > 0) {
+        setError(
+          files.length === 1
+            ? details[0]
+            : `${failed} of ${files.length} pictures were not uploaded. ${details.join(" ")}`,
+        );
+      }
     } finally {
       allowUpdate();
       setBusy(false);
@@ -324,9 +360,9 @@ function CalendarMediaContent({
           variant="ghost"
           size="compact"
           className="size-7! shrink-0 p-0!"
-          aria-label={`Add picture for ${name || "calendar item"}`}
+          aria-label={`Add pictures for ${name || "calendar item"}`}
           title={
-            saved ? "Add picture" : "Name the item before adding a picture"
+            saved ? "Add pictures" : "Name the item before adding pictures"
           }
           busy={busy}
           disabled={!writable || busy || deleting}
@@ -347,8 +383,9 @@ function CalendarMediaContent({
         <input
           ref={input}
           type="file"
-          aria-label={`Choose picture for ${name || "calendar item"}`}
+          aria-label={`Choose pictures for ${name || "calendar item"}`}
           className="sr-only"
+          multiple
           accept="image/jpeg,image/png,image/webp"
           tabIndex={-1}
           onChange={(event) => void upload(event)}

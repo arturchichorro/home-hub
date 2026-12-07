@@ -27,7 +27,8 @@ Escape/outside click or the close button cancels an unapplied/failed date edit
 without dropping other drafts. A direct trash icon uses the standard confirmation
 popover; deleting a span removes it from every day for everyone.
 
-A photo icon adds pictures to a saved item, just like cooking logs: a horizontal
+The photo icon lets you select multiple pictures at once for a saved item.
+Files upload in sequence; one invalid file doesn't stop the others. A horizontal
 48px thumbnail strip beneath the row opens the shared full-screen viewer, with
 previous/next navigation and confirmed picture removal. The month grid is unchanged.
 Still JPEG/PNG/WebP uploads use the shared 10 MiB/16,384px limits and reject invalid
