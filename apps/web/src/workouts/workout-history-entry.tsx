@@ -1,5 +1,7 @@
+import { workoutExerciseRoleLabel } from "@home-hub/shared/workouts";
 import { Check, IconButton, MessageSquare } from "@home-hub/ui-web";
 import { useCallback, useId, useState } from "react";
+import { ExerciseDetailLink } from "./exercise-detail-link";
 import type { WorkoutLog } from "./workout-log";
 import { WorkoutLogNoteInput } from "./workout-log-note-input";
 import { summarizeWorkoutLog } from "./workout-log-summary";
@@ -81,10 +83,22 @@ export function WorkoutHistoryEntry({
         className="grid min-w-0 gap-1 pb-2 pl-7 text-xs font-normal text-muted"
       >
         {summary.length ? (
-          <span>
-            {summary.length} {summary.length === 1 ? "exercise" : "exercises"} ·{" "}
-            {entry.sets.length} {entry.sets.length === 1 ? "set" : "sets"}
-          </span>
+          summary.map((exercise) => (
+            <span key={exercise.id} className="wrap-anywhere">
+              <span className="font-medium">{exercise.name}</span>
+              {exercise.role && (
+                <span> · {workoutExerciseRoleLabel(exercise.role)}</span>
+              )}{" "}
+              — {exercise.details}
+              {exercise.catalogExerciseId && (
+                <ExerciseDetailLink
+                  householdId={householdId}
+                  exerciseId={exercise.catalogExerciseId}
+                  name={exercise.name}
+                />
+              )}
+            </span>
+          ))
         ) : (
           <span>No sets logged.</span>
         )}
