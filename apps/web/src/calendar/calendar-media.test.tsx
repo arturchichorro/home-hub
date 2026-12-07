@@ -90,7 +90,10 @@ describe("calendar pictures", () => {
     const html = render();
     expect(html).toContain('aria-label="Pictures for Dinner"');
     expect(html).toContain('aria-label="Open picture for Dinner"');
-    expect(html).toContain('aria-label="Add picture for Dinner"');
+    expect(html).toContain('aria-label="Add pictures for Dinner"');
+    const picker = html.match(/<input[^>]*type="file"[^>]*>/)?.[0];
+    expect(picker).toContain('aria-label="Choose pictures for Dinner"');
+    expect(picker).toContain('multiple=""');
     expect(html).toContain("size-12");
     expect(html).toContain("size-7!");
     expect(html).toContain("overflow-x-auto");
@@ -100,16 +103,16 @@ describe("calendar pictures", () => {
     const html = render(true);
     expect(html).toContain('aria-label="Open picture for Dinner"');
     expect(
-      html.match(/<button[^>]*aria-label="Add picture for Dinner"[^>]*>/)?.[0],
+      html.match(/<button[^>]*aria-label="Add pictures for Dinner"[^>]*>/)?.[0],
     ).toContain('disabled=""');
   });
   it("does not allow uploads before the first saved title", () => {
     expect(render(false, false)).toContain(
-      "Name the item before adding a picture",
+      "Name the item before adding pictures",
     );
     expect(
       render(false, false).match(
-        /<button[^>]*aria-label="Add picture for Dinner"[^>]*>/,
+        /<button[^>]*aria-label="Add pictures for Dinner"[^>]*>/,
       )?.[0],
     ).toContain('disabled=""');
   });
