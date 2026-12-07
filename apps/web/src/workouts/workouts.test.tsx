@@ -553,7 +553,7 @@ describe("simple workouts", () => {
     expect(html).toContain("2026-10-25");
     expect(mutate).not.toHaveBeenCalled();
   });
-  it("summarizes performed sets and preserves note-only history", () => {
+  it("shows logged sets by exercise and preserves note-only history", () => {
     const exercise = starter.exercises[1];
 
     if (!exercise) {
@@ -613,8 +613,8 @@ describe("simple workouts", () => {
     const html = renderToStaticMarkup(
       <WorkoutDetail householdId={householdId} workoutId={workoutId} />,
     );
-    expect(html).not.toContain("2 × 10 reps · 8 kg/hand");
-    expect(html).toContain("1 exercise · 2 sets");
+    expect(html).toContain("2 × 10 reps · 8 kg/hand");
+    expect(html).not.toContain("1 exercise · 2 sets");
     expect(html).toContain("No sets logged.");
     expect(html).toContain('value="Rest day"');
 

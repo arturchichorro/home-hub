@@ -58,8 +58,9 @@ workouts; training logs and set values remain private to their author.
   comments, with seamless editing and autosave on pause, blur, or Enter. When
   absent, the same right-hand message icon adds and focuses the note input.
   Private notes are not accordions and update independently of set corrections.
-- History appears as actual sets save. Rows show a compact exercise/set count;
-  open a session for its full sets. Note-only sessions show “No sets logged.”
+- History appears as actual sets save. Each exercise gets one line with its
+  recorded reps or time, sides and weights. Matching sets are grouped. Note-only
+  sessions show “No sets logged.”
   Set numbers have small save-status icons; validation and retry stay beside
   the affected set. **Done** exits the logger, not a separate save or completion
   step. A partial set does not prevent complete rows from saving.
@@ -123,7 +124,7 @@ changing their dates; backdated creation and exercise reordering are not offered
 
 The History icon opens a newest-first private timeline of workouts and free
 training, paged twenty sessions at a time. Each entry shows its frozen title/name,
-original date, exercise/set count and private note. Only today’s note edits
+original date, sets grouped by exercise, and private note. Only today’s note edits
 inline; past notes and all set summaries are read-only here. The explicit source
 log action still permits deliberate historical corrections in the original logger;
 there is no global age lock. Destructive actions stay in that logger. Retained

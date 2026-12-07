@@ -15,6 +15,7 @@ import { useQuery } from "@rocicorp/zero/react";
 import { useCallback, useEffect, useState } from "react";
 import { useAppHeaderRightComponent } from "../app-header-right-component";
 import { useZeroMutationEnabled } from "../zero/use-zero-mutation-enabled";
+import { ExerciseDetailLink } from "./exercise-detail-link";
 import { SourceLogLink } from "./source-log-link";
 import type { TrainingSessionRow } from "./training-log-projection";
 import { useRetainedHistory } from "./use-retained-history";
@@ -166,7 +167,6 @@ export function TrainingHistoryEntry({
   const showEditor =
     !exerciseOnly && ((editable && (editing || Boolean(log.note))) || dirty);
   const performed = log.exercises.filter((row) => row.sets.length > 0);
-  const setCount = performed.reduce((count, row) => count + row.sets.length, 0);
 
   return (
     <li className="grid min-w-0 gap-1 py-2" data-training-entry={log.id}>
@@ -178,15 +178,7 @@ export function TrainingHistoryEntry({
         <SourceLogLink log={log} />
       </div>
       <div className="grid gap-1 text-xs text-muted">
-        {performed.length === 0 ? (
-          <p>No sets logged.</p>
-        ) : !exerciseOnly ? (
-          <p>
-            {performed.length}{" "}
-            {performed.length === 1 ? "exercise" : "exercises"} · {setCount}{" "}
-            {setCount === 1 ? "set" : "sets"}
-          </p>
-        ) : (
+        {performed.length ? (
           performed.map((row) => (
             <div key={row.id} className="flex min-w-0 items-start gap-1">
               <p className="min-w-0 flex-1 break-words">
@@ -198,8 +190,17 @@ export function TrainingHistoryEntry({
                   <span> · {row.performedOn}</span>
                 )}
               </p>
+              {!exerciseOnly && (
+                <ExerciseDetailLink
+                  householdId={log.householdId}
+                  exerciseId={row.exerciseId}
+                  name={row.name}
+                />
+              )}
             </div>
           ))
+        ) : (
+          <p>No sets logged.</p>
         )}
       </div>
       {!exerciseOnly && (
