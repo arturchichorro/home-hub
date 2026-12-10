@@ -75,7 +75,7 @@ export function DocumentText({
     <>
       <Input
         ref={ref}
-        appearance="inline"
+        appearance="seamless"
         type={date ? "date" : "text"}
         min={date ? "0001-01-01" : undefined}
         max={date ? "9999-12-31" : undefined}
