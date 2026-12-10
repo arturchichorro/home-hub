@@ -144,6 +144,48 @@ describe.runIf(!!url)("documents on PostgreSQL", () => {
     await service.confirm({ ...scope(), fileId: u.fileId });
     expect(await page()).toHaveLength(1);
   });
+  it("sorts by the edited document date without changing the upload timestamp", async () => {
+    const first = await confirmed();
+    const second = await confirmed();
+    const before = (await page()).find((row) => row.id === second.documentId);
+    expect(before?.documentDate).toBe(
+      new Date(before?.uploadedAt ?? 0).toISOString().slice(0, 10),
+    );
+
+    await mutate((tx) =>
+      mutators.documents.update.fn({
+        tx,
+        ctx: { userId },
+        args: {
+          householdId,
+          documentId: second.documentId,
+          field: "documentDate",
+          value: "2000-02-29",
+          optimisticTimestamp: 1,
+        },
+      }),
+    );
+    const rows = await page({ sort: "documentDate" });
+    expect(rows.map((document) => document.id)).toEqual([
+      first.documentId,
+      second.documentId,
+    ]);
+    expect(rows[1]).toMatchObject({
+      documentDate: "2000-02-29",
+      uploadedAt: before?.uploadedAt,
+    });
+    expect(
+      (await page({ sort: "documentDate", direction: "asc" }))[0]?.id,
+    ).toBe(second.documentId);
+
+    const replacement = await upload(second.documentId);
+    await service.confirm({ ...scope(), fileId: replacement.fileId });
+    expect((await page())[1]).toMatchObject({
+      documentDate: "2000-02-29",
+      fileId: replacement.fileId,
+    });
+  });
+
   it("keeps metadata, tags and row identity when replacing, retaining old bytes", async () => {
     const first = await confirmed();
     const tagId = randomUUID();
