@@ -1,3 +1,4 @@
+import { documentDateSchema } from "@home-hub/shared/documents";
 import { mutators } from "@home-hub/shared/zero/mutators";
 import { ErrorPopover, Input } from "@home-hub/ui-web";
 import { useZero } from "@rocicorp/zero/react";
@@ -20,7 +21,7 @@ export function DocumentText({
 }: {
   householdId: string;
   documentId: string;
-  field: "title" | "description";
+  field: "title" | "description" | "documentDate";
   value: string;
   onWork: (key: string, busy: boolean) => void;
   focus?: boolean;
@@ -28,10 +29,13 @@ export function DocumentText({
   const zero = useZero();
   const enabled = useZeroMutationEnabled();
   const ref = useRef<HTMLInputElement>(null);
+  const date = field === "documentDate";
   const editor = useDebouncedTextEditor({
     currentValue: value,
-    required: field === "title",
-    emptyError: "A document title is required.",
+    required: field !== "description",
+    emptyError: date
+      ? "A document date is required."
+      : "A document title is required.",
     failureError: "The change could not be saved.",
     mutationEnabled: enabled,
     preserveOnFailure: true,
@@ -39,6 +43,7 @@ export function DocumentText({
     normalize: (v) => v.trim(),
 
     save: async (value) =>
+      (!date || documentDateSchema.safeParse(value).success) &&
       (
         await acknowledgeMutation(
           zero.mutate(
@@ -71,13 +76,24 @@ export function DocumentText({
       <Input
         ref={ref}
         appearance="seamless"
+        type={date ? "date" : "text"}
+        min={date ? "0001-01-01" : undefined}
+        max={date ? "9999-12-31" : undefined}
         aria-label={
-          field === "title" ? "Document title" : "Document description"
+          date
+            ? "Document date"
+            : field === "title"
+              ? "Document title"
+              : "Document description"
         }
         aria-busy={editor.isSaving || undefined}
         aria-invalid={!!editor.error}
         aria-errormessage={editor.error ? editor.errorId : undefined}
-        className={`h-7! min-w-0 py-1 text-sm ${field === "description" ? "text-muted" : "font-medium"}`}
+        className={
+          date
+            ? "h-7! w-auto min-w-0 text-xs text-muted"
+            : `h-7! min-w-0 py-1 text-sm ${field === "description" ? "text-muted" : "font-medium"}`
+        }
         disabled={!enabled}
         maxLength={field === "title" ? 200 : 1000}
         placeholder={field === "description" ? "Description" : "Document title"}

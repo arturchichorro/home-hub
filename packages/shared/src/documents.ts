@@ -82,13 +82,21 @@ export const documentScopeSchema = z
   .object({ householdId: z.uuid(), documentId: z.uuid() })
   .strict();
 
+export const documentDateSchema = z.iso
+  .date()
+  .refine((value) => value >= "0001-01-01", "Invalid date");
+
 export const documentPageSchema = z
   .object({
     householdId: z.uuid(),
     search: z.string().max(200).default(""),
     tagIds: z.array(z.uuid()).max(100).default([]),
+    // Retain the argument for already-installed clients; current clients filter
+    // the replicated active tag relationships without a NOT EXISTS predicate.
     untagged: z.boolean().default(false),
-    sort: z.enum(["title", "uploadedAt"]).default("uploadedAt"),
+    sort: z
+      .enum(["title", "uploadedAt", "documentDate"])
+      .default("documentDate"),
     direction: z.enum(["asc", "desc"]).default("desc"),
     limit: z.number().int().min(1).max(1000).default(51),
   })
@@ -96,11 +104,21 @@ export const documentPageSchema = z
 
 export const documentTextMutationSchema = documentScopeSchema
   .extend({
-    field: z.enum(["title", "description"]),
+    field: z.enum(["title", "description", "documentDate"]),
     value: z.string().max(1000),
     optimisticTimestamp: z.number().int().nonnegative(),
   })
   .superRefine((v, ctx) => {
+    if (
+      v.field === "documentDate" &&
+      !documentDateSchema.safeParse(v.value).success
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        message: "A valid document date is required",
+        path: ["value"],
+      });
+    }
     if (
       v.field === "title" &&
       (!v.value.trim() || v.value.trim().length > 200)

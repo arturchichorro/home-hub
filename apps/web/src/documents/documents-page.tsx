@@ -46,7 +46,7 @@ function DocumentsWorkspace({
   const [search, setSearch] = useState("");
   const [tagIds, setTags] = useState<string[]>([]);
   const [untagged, setUntagged] = useState(false);
-  const [sort, setSort] = useState<"title" | "uploadedAt">("uploadedAt");
+  const [sort, setSort] = useState<"title" | "documentDate">("documentDate");
   const [direction, setDirection] = useState<"asc" | "desc">("desc");
   const [limit, setLimit] = useState(50);
   const [focused, setFocused] = useState<string>();
@@ -57,7 +57,6 @@ function DocumentsWorkspace({
       householdId,
       search,
       tagIds,
-      untagged,
       sort,
       direction,
       limit: limit + 1,
@@ -77,7 +76,13 @@ function DocumentsWorkspace({
     dirtyIds.add(focused);
   }
 
-  rows.slice(0, limit).forEach((row, index) => {
+  // Zero frames the ordered page and includes only active tag assignments.
+  // Its client cannot materialize a NOT EXISTS predicate.
+  const visibleRows = rows
+    .slice(0, limit)
+    .filter((row) => !untagged || row.tags.length === 0);
+  const hasMore = rows.length > limit;
+  visibleRows.forEach((row, index) => {
     cached.current.set(row.id, {
       row,
       index: dirtyIds.has(row.id)
@@ -86,7 +91,7 @@ function DocumentsWorkspace({
     });
   });
 
-  const display = rows.slice(0, limit).filter((row) => !dirtyIds.has(row.id));
+  const display = visibleRows.filter((row) => !dirtyIds.has(row.id));
 
   for (const id of dirtyIds) {
     const cachedRow = cached.current.get(id);
@@ -127,7 +132,7 @@ function DocumentsWorkspace({
   );
   const busy = Object.values(work).some(Boolean);
 
-  function changeOrder(field: "title" | "uploadedAt") {
+  function changeOrder(field: "title" | "documentDate") {
     if (busy) {
       return;
     }
@@ -249,11 +254,11 @@ function DocumentsWorkspace({
           <button
             type="button"
             disabled={busy}
-            aria-label="Sort documents by upload time"
-            onClick={() => changeOrder("uploadedAt")}
+            aria-label="Sort documents by date"
+            onClick={() => changeOrder("documentDate")}
           >
-            Uploaded{" "}
-            {sort === "uploadedAt" ? (direction === "asc" ? "↑" : "↓") : ""}
+            Date{" "}
+            {sort === "documentDate" ? (direction === "asc" ? "↑" : "↓") : ""}
           </button>
         </div>
         {result.type === "error" ? (
@@ -283,12 +288,14 @@ function DocumentsWorkspace({
           <p className="text-sm text-muted">
             {result.type !== "complete"
               ? "Loading documents…"
-              : search || tagIds.length || untagged
-                ? "No matching documents."
-                : "Upload a document to get started."}
+              : untagged && hasMore
+                ? "No untagged documents in the loaded rows."
+                : search || tagIds.length || untagged
+                  ? "No matching documents."
+                  : "Upload a document to get started."}
           </p>
         ) : null}
-        {rows.length > limit ? (
+        {hasMore ? (
           <Button
             variant="ghost"
             disabled={busy || limit >= 999}
@@ -493,13 +500,21 @@ function DocumentRow({
             {tag.name}
           </span>
         ))}
-        <time
-          className="ml-auto shrink-0 text-xs text-muted"
-          dateTime={new Date(uploadedAt).toISOString()}
-          title={new Date(uploadedAt).toLocaleString()}
+        <div
+          className="ml-auto min-w-0"
+          title={`File uploaded ${new Date(uploadedAt).toLocaleString()}`}
         >
-          {new Date(uploadedAt).toLocaleDateString()}
-        </time>
+          <DocumentText
+            householdId={householdId}
+            documentId={row.id}
+            field="documentDate"
+            value={
+              row.documentDate ??
+              new Date(uploadedAt).toISOString().slice(0, 10)
+            }
+            onWork={onWork}
+          />
+        </div>
       </div>
       {error ? (
         <p role="alert" className="mt-1 text-xs text-muted">
