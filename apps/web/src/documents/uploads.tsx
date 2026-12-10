@@ -199,7 +199,7 @@ export function DocumentUpload({
   }
 
   return (
-    <div className={documentId ? "" : "contents"}>
+    <div className="contents">
       <input
         ref={input}
         className="sr-only"
@@ -243,7 +243,7 @@ export function DocumentUpload({
           aria-label="Document uploads"
           className={
             documentId
-              ? "mt-2 max-w-64 text-xs"
+              ? "col-span-2 col-start-2 min-w-0 text-xs"
               : "max-h-56 divide-y divide-border overflow-y-auto border-b border-border text-sm"
           }
         >
