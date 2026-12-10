@@ -252,6 +252,7 @@ export function DocumentTagPicker({
             }}
           >
             <Input
+              appearance="seamless"
               aria-label={editing ? "Tag name" : "New tag name"}
               placeholder="New tag"
               maxLength={50}

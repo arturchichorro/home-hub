@@ -174,6 +174,7 @@ function DocumentsWorkspace({
         />
         <div className="flex flex-wrap items-center gap-2">
           <Input
+            appearance="seamless"
             aria-label="Search documents"
             placeholder="Search documents"
             className="min-w-0 flex-1"
