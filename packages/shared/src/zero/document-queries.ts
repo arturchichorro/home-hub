@@ -53,10 +53,11 @@ export const documentQueries = {
       );
     }
 
-    return related(q)
-      .orderBy(args.sort, args.direction)
-      .orderBy("id", "asc")
-      .limit(args.limit);
+    q = q.orderBy(args.sort, args.direction);
+    if (args.sort === "documentDate") {
+      q = q.orderBy("uploadedAt", args.direction);
+    }
+    return related(q).orderBy("id", "asc").limit(args.limit);
   }),
 
   byId: define(documentScopeSchema, ({ args, ctx }) =>

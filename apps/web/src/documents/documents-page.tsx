@@ -46,7 +46,7 @@ function DocumentsWorkspace({
   const [search, setSearch] = useState("");
   const [tagIds, setTags] = useState<string[]>([]);
   const [untagged, setUntagged] = useState(false);
-  const [sort, setSort] = useState<"title" | "uploadedAt">("uploadedAt");
+  const [sort, setSort] = useState<"title" | "documentDate">("documentDate");
   const [direction, setDirection] = useState<"asc" | "desc">("desc");
   const [limit, setLimit] = useState(50);
   const [focused, setFocused] = useState<string>();
@@ -132,7 +132,7 @@ function DocumentsWorkspace({
   );
   const busy = Object.values(work).some(Boolean);
 
-  function changeOrder(field: "title" | "uploadedAt") {
+  function changeOrder(field: "title" | "documentDate") {
     if (busy) {
       return;
     }
@@ -254,11 +254,11 @@ function DocumentsWorkspace({
           <button
             type="button"
             disabled={busy}
-            aria-label="Sort documents by upload time"
-            onClick={() => changeOrder("uploadedAt")}
+            aria-label="Sort documents by date"
+            onClick={() => changeOrder("documentDate")}
           >
-            Uploaded{" "}
-            {sort === "uploadedAt" ? (direction === "asc" ? "↑" : "↓") : ""}
+            Date{" "}
+            {sort === "documentDate" ? (direction === "asc" ? "↑" : "↓") : ""}
           </button>
         </div>
         {result.type === "error" ? (
@@ -500,13 +500,21 @@ function DocumentRow({
             {tag.name}
           </span>
         ))}
-        <time
-          className="ml-auto shrink-0 text-xs text-muted"
-          dateTime={new Date(uploadedAt).toISOString()}
-          title={new Date(uploadedAt).toLocaleString()}
+        <div
+          className="ml-auto min-w-0"
+          title={`File uploaded ${new Date(uploadedAt).toLocaleString()}`}
         >
-          {new Date(uploadedAt).toLocaleDateString()}
-        </time>
+          <DocumentText
+            householdId={householdId}
+            documentId={row.id}
+            field="documentDate"
+            value={
+              row.documentDate ??
+              new Date(uploadedAt).toISOString().slice(0, 10)
+            }
+            onWork={onWork}
+          />
+        </div>
       </div>
       {error ? (
         <p role="alert" className="mt-1 text-xs text-muted">
