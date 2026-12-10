@@ -91,6 +91,8 @@ export const documentPageSchema = z
     householdId: z.uuid(),
     search: z.string().max(200).default(""),
     tagIds: z.array(z.uuid()).max(100).default([]),
+    // Retain the argument for already-installed clients; current clients filter
+    // the replicated active tag relationships without a NOT EXISTS predicate.
     untagged: z.boolean().default(false),
     sort: z
       .enum(["title", "uploadedAt", "documentDate"])

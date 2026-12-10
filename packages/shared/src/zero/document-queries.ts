@@ -53,16 +53,6 @@ export const documentQueries = {
       );
     }
 
-    if (args.untagged) {
-      q = q.where(({ not, exists }) =>
-        not(
-          exists("tags", (a) =>
-            a.whereExists("tag", (t) => t.where("deletedAt", "IS", null)),
-          ),
-        ),
-      );
-    }
-
     q = q.orderBy(args.sort, args.direction);
     if (args.sort === "documentDate") {
       q = q.orderBy("uploadedAt", args.direction);
