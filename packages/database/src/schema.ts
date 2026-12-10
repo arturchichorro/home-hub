@@ -1494,6 +1494,9 @@ export const documents = pgTable(
     title: text("title").notNull(),
     description: text("description"),
     fileId: uuid("file_id").notNull(),
+    documentDate: text("document_date")
+      .notNull()
+      .default(sql`to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD')`),
     uploadedAt: timestamp("uploaded_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -1523,6 +1526,9 @@ export const documents = pgTable(
     ),
     index("documents_uploaded")
       .on(t.householdId, t.uploadedAt, t.id)
+      .where(sql`${t.deletedAt} IS NULL`),
+    index("documents_date_order")
+      .on(t.householdId, t.documentDate, t.uploadedAt, t.id)
       .where(sql`${t.deletedAt} IS NULL`),
     index("documents_title_order")
       .on(t.householdId, t.title, t.id)

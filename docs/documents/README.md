@@ -6,8 +6,10 @@ access without deleting data.
 
 ## Interface
 
-Choose one file to start uploading immediately; no creation form. A confirmed row
-gets a filename-derived title. Titles autosave seamlessly; optional plain-text
+Choose one or more files to start uploading immediately; no creation form. Files
+upload one at a time, and failed files can be retried or discarded individually.
+Replace file still takes one file. A confirmed row gets a filename-derived title.
+Titles autosave seamlessly; optional plain-text
 descriptions use the cooking-log comment pattern beside the title. Failed drafts
 retain Retry/Discard, focus and navigation/unload/PWA protections.
 
@@ -18,16 +20,17 @@ searchable and are used for downloads, but are not displayed on rows. A single
 ellipsis menu groups Download, Replace file and confirmed Remove; pending upload
 state lives outside that menu so closing it cannot discard a replacement.
 
-Rows display reusable colored tags and the current file's upload date, with
-full timestamp on hover. The tag icon opens assignment/creation; household tags
+Rows show an editable document date, initially the upload day in UTC. Changing
+it does not change the file upload timestamp (shown on hover), and replacing a
+file preserves the document date. The tag icon opens assignment/creation; household tags
 can be renamed, recolored from an accessible preset palette or soft-deleted.
 Names are case/whitespace-normalized and unique within the active catalogue.
 Deleting a tag logically unlinks it without deleting documents; assignment IDs
 remain for retained context. There is no per-document tag-count limit.
 
 Search titles, descriptions and original filenames; selected tags intersect.
-Untagged excludes deleted tags. Sort by title or upload time, newest upload first
-by default. Query 50 rows plus a lookahead, progressively disclose up to 999 rows;
+Untagged excludes deleted tags. Sort by title or document date, newest date first
+by default. Upload time breaks ties on the same day. Query 50 rows plus a lookahead, progressively disclose up to 999 rows;
 refine search beyond that display ceiling. Focused/dirty rows retain identity and
 position while saved results move. Only the page and tag catalogue subscribe to
 Zero, not individual rows. The household tag catalogue remains fully synchronized.
@@ -50,7 +53,7 @@ concurrent URL reads. No database migration or per-row Zero query is added.
 PDF/image previews use isolated signed delivery. PDF rendering uses the browser's
 native viewer and depends on browser support; Open file/Download remain available.
 Office/text/CSV/Markdown are download-only. No external preview service, OCR,
-content indexing, folders, custom dates, reminders or batch imports.
+content indexing, folders or reminders.
 
 Files remain private in the existing R2 bucket. Upload into a staging key, validate
 outside database locks (two concurrent confirmations; bounded bytes and storage
@@ -74,8 +77,8 @@ to Documents; existing Recipes/exercise image-original restrictions are unchange
 
 ## Data and rollout
 
-- `documents`: title/description, household, current file, upload/creation/update/
-  removal timestamps. Composite current-file FK binds household and document ID.
+- `documents`: title/description, document date, household, current file,
+  upload/creation/update/removal timestamps. Composite current-file FK binds household and document ID.
 - `document_files`: retained file context/metadata, private object key and private
   expected-current-file precondition. Pending files may precede a document row;
   no document becomes visible until confirmation succeeds.
@@ -87,7 +90,8 @@ to Documents; existing Recipes/exercise image-original restrictions are unchange
 The journal uses sequential indices and increasing original timestamps, and the
 cumulative snapshot includes all three features. Migration SQL is unchanged.
 Never append an older unapplied migration after a higher timestamp has been
-deployed; never rewrite applied migration SQL.
+deployed; never rewrite applied migration SQL. `0063_bright_blockbuster.sql`
+backfills the document date from each row’s previous upload day in UTC.
 
 Deploy the backward-compatible Worker first, migrate and make API/cache healthy,
 then web. No new storage credentials, dependencies, SDK patches or replica resets

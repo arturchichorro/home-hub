@@ -1,6 +1,5 @@
 import {
   documentFormats,
-  documentInitialTitle,
   documentUploadSchema,
 } from "@home-hub/shared/documents";
 import { Button, IconButton, Plus, Upload } from "@home-hub/ui-web";
@@ -23,6 +22,15 @@ import {
 } from "./api";
 import { DocumentWorkGuard } from "./work-guard";
 
+type UploadJob = {
+  id: string;
+  file: File;
+  pending?: UploadSession;
+  uploaded?: boolean;
+  started?: number;
+  error?: string | undefined;
+};
+
 export function DocumentUpload({
   session,
   householdId,
@@ -41,17 +49,19 @@ export function DocumentUpload({
   const input = useRef<HTMLInputElement>(null);
   const lock = useRef(false);
   const mounted = useRef(true);
+  const latestSession = useRef(session);
+  latestSession.current = session;
   const enabled = useZeroMutationEnabled();
-  const [file, setFile] = useState<File>();
-  const [pending, setPending] = useState<UploadSession>();
-  const [uploaded, setUploaded] = useState(false);
-  const [started, setStarted] = useState(0);
+  const [jobs, setJobs] = useState<UploadJob[]>([]);
+  const [active, setActive] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [percent, setPercent] = useState(0);
   const [phase, setPhase] = useState("");
-  const [error, setError] = useState<string>();
+  const [completed, setCompleted] = useState(0);
   const key = `${documentId ?? "new"}:upload`;
   const chooseFile = useCallback(() => input.current?.click(), []);
+  const dirty = jobs.length > 0;
+  const disabled = !enabled || dirty || busy;
 
   useEffect(() => {
     mounted.current = true;
@@ -62,93 +72,128 @@ export function DocumentUpload({
   }, []);
 
   useEffect(() => {
-    onWork?.(key, !!file || busy);
+    onWork?.(key, dirty || busy);
 
     return () => onWork?.(key, false);
-  }, [onWork, key, file, busy]);
+  }, [onWork, key, dirty, busy]);
 
-  function discard() {
-    if (lock.current) {
-      return;
+  function discard(id?: string) {
+    if (!lock.current) {
+      setJobs((current) => (id ? current.filter((job) => job.id !== id) : []));
     }
-
-    setFile(undefined);
-    setPending(undefined);
-    setUploaded(false);
-    setError(undefined);
-    setPercent(0);
-    setPhase("");
   }
 
-  async function run(chosen: File) {
-    if (lock.current || !enabled) {
+  async function run(batch: UploadJob[], add = false) {
+    if (!batch.length || lock.current || !enabled) {
       return;
     }
 
     lock.current = true;
     setBusy(true);
-    setError(undefined);
-    setFile(chosen);
+    setCompleted(0);
+    if (add) {
+      setJobs(batch);
+    }
+
+    let succeeded = 0;
+    let expired = false;
+    const uploadSession = (): MediaSession => ({
+      ...latestSession.current,
+      onSessionExpired: () => {
+        expired = true;
+        latestSession.current.onSessionExpired();
+      },
+    });
 
     try {
-      const validation = documentUploadSchema.safeParse({
-        filename: chosen.name,
-        byteSize: chosen.size,
-        ...(documentId ? { documentId } : {}),
-      });
-
-      if (!validation.success) {
-        throw Error("Choose a supported document up to 50 MiB.");
-      }
-
-      let upload = pending;
-      let alreadyUploaded = uploaded;
-
-      if (!upload || (!alreadyUploaded && Date.now() - started > 240000)) {
+      for (const original of batch) {
+        if (!mounted.current) {
+          return;
+        }
+        const job = { ...original, error: undefined };
+        setActive(job.id);
+        setPercent(0);
         setPhase("Preparing");
-        upload = await beginDocumentUpload(
-          session,
-          householdId,
-          chosen,
-          documentId,
-        );
-        setPending(upload);
-        setStarted(Date.now());
-        alreadyUploaded = false;
-        setUploaded(false);
-      }
+        if (expired) {
+          setJobs((current) =>
+            current.map((item) =>
+              item.id === job.id
+                ? { ...job, error: "Session expired. Retry after signing in." }
+                : item,
+            ),
+          );
+          continue;
+        }
 
-      if (!alreadyUploaded) {
-        setPhase("Uploading");
-        await uploadDocumentBytes(chosen, upload.url, (n) => {
-          if (mounted.current) {
-            setPercent(n);
+        try {
+          const validation = documentUploadSchema.safeParse({
+            filename: job.file.name,
+            byteSize: job.file.size,
+            ...(documentId ? { documentId } : {}),
+          });
+          if (!validation.success) {
+            throw Error("Choose a supported document up to 50 MiB.");
           }
-        });
-        setUploaded(true);
-      }
 
-      setPhase("Checking file");
-      await confirmDocumentUpload(session, householdId, upload.fileId);
+          if (
+            !job.pending ||
+            (!job.uploaded && Date.now() - (job.started ?? 0) > 240000)
+          ) {
+            job.pending = await beginDocumentUpload(
+              uploadSession(),
+              householdId,
+              job.file,
+              documentId,
+            );
+            job.started = Date.now();
+            job.uploaded = false;
+          }
 
-      if (mounted.current) {
-        setFile(undefined);
-        setPending(undefined);
-        setUploaded(false);
-        setPhase("Uploaded");
-        onSaved?.();
-      }
-    } catch (e) {
-      if (mounted.current) {
-        setError(
-          e instanceof Error ? e.message : "Unable to upload this document.",
-        );
+          if (!job.uploaded) {
+            setPhase("Uploading");
+            await uploadDocumentBytes(job.file, job.pending.url, (n) => {
+              if (mounted.current) {
+                setPercent(n);
+              }
+            });
+            job.uploaded = true;
+          }
+
+          setPhase("Checking file");
+          await confirmDocumentUpload(
+            uploadSession(),
+            householdId,
+            job.pending.fileId,
+          );
+          if (mounted.current) {
+            succeeded += 1;
+            setJobs((current) => current.filter((item) => item.id !== job.id));
+            onSaved?.();
+          }
+        } catch (error) {
+          if (mounted.current) {
+            setJobs((current) =>
+              current.map((item) =>
+                item.id === job.id
+                  ? {
+                      ...job,
+                      error:
+                        error instanceof Error
+                          ? error.message
+                          : "Unable to upload this document.",
+                    }
+                  : item,
+              ),
+            );
+          }
+        }
       }
     } finally {
       lock.current = false;
-
       if (mounted.current) {
+        setActive(undefined);
         setBusy(false);
+        setCompleted(succeeded);
       }
     }
   }
@@ -160,84 +205,98 @@ export function DocumentUpload({
         className="sr-only"
         type="file"
         aria-label={
-          documentId ? "Choose replacement file" : "Choose document file"
+          documentId ? "Choose replacement file" : "Choose document files"
         }
         accept={Object.keys(documentFormats)
           .map((e) => `.${e}`)
           .join(",")}
-        disabled={!enabled || !!file}
+        multiple={!documentId}
+        disabled={disabled}
         onChange={(e) => {
-          const chosen = e.target.files?.[0];
-          e.target.value = "";
-
-          if (chosen) {
-            void run(chosen);
+          const files = Array.from(e.currentTarget.files ?? []);
+          e.currentTarget.value = "";
+          if (!disabled) {
+            const chosen = documentId ? files.slice(0, 1) : files;
+            void run(
+              chosen.map((file) => ({ id: crypto.randomUUID(), file })),
+              true,
+            );
           }
         }}
       />
       {trigger ? (
-        trigger({
-          choose: () => input.current?.click(),
-
-          disabled: !enabled || !!file,
-        })
+        trigger({ choose: chooseFile, disabled })
       ) : documentId ? (
         <IconButton
           aria-label="Replace document file"
           className="size-7!"
-          disabled={!enabled || !!file}
-          onClick={() => input.current?.click()}
+          disabled={disabled}
+          onClick={chooseFile}
         >
           <Upload aria-hidden="true" className="size-4" />
         </IconButton>
       ) : (
-        <DocumentUploadHeaderAction
-          disabled={!enabled || !!file}
-          choose={chooseFile}
-        />
+        <DocumentUploadHeaderAction disabled={disabled} choose={chooseFile} />
       )}
-      {file ? (
-        <div
+      {dirty && (
+        <ul
+          aria-label="Document uploads"
           className={
             documentId
               ? "mt-2 max-w-64 text-xs"
-              : "border-b border-border py-3 text-sm"
+              : "max-h-56 divide-y divide-border overflow-y-auto border-b border-border text-sm"
           }
-          aria-busy={busy}
         >
-          <p className="break-words">{documentInitialTitle(file.name)}</p>
-          <p className="text-muted" aria-live="polite">
-            {error ?? `${phase}${phase === "Uploading" ? ` ${percent}%` : ""}…`}
-          </p>
-          {error ? (
-            <div className="flex gap-2">
-              <Button
-                size="compact"
-                variant="ghost"
-                disabled={!enabled || busy}
-                onClick={() => void run(file)}
-              >
-                Retry
-              </Button>
-              <Button
-                size="compact"
-                variant="ghost"
-                disabled={busy}
-                onClick={discard}
-              >
-                Discard
-              </Button>
-            </div>
-          ) : null}
-        </div>
-      ) : !documentId && phase === "Uploaded" ? (
+          {jobs.map((job) => (
+            <li
+              key={job.id}
+              className="min-w-0 py-2"
+              aria-busy={job.id === active || undefined}
+            >
+              <p className="wrap-anywhere">{job.file.name}</p>
+              <p className="text-muted" aria-live="polite">
+                {job.id === active
+                  ? `${phase}${phase === "Uploading" ? ` ${percent}%` : ""}…`
+                  : (job.error ?? "Waiting…")}
+              </p>
+              {job.error && job.id !== active && (
+                <div className="flex gap-2">
+                  <Button
+                    size="compact"
+                    variant="ghost"
+                    disabled={!enabled || busy}
+                    onClick={() => void run([job])}
+                  >
+                    Retry
+                  </Button>
+                  <Button
+                    size="compact"
+                    variant="ghost"
+                    disabled={busy}
+                    onClick={() => discard(job.id)}
+                  >
+                    Discard
+                  </Button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {completed > 0 && !documentId && (
         <span role="status" className="sr-only">
-          Document uploaded.
+          {completed === 1
+            ? "Document uploaded."
+            : `${completed} documents uploaded.`}
         </span>
-      ) : null}
-      {file || busy ? (
-        <DocumentWorkGuard dirty={!!file} busy={busy} discard={discard} />
-      ) : null}
+      )}
+      {(dirty || busy) && (
+        <DocumentWorkGuard
+          dirty={dirty}
+          busy={busy}
+          discard={() => discard()}
+        />
+      )}
     </div>
   );
 }
@@ -253,8 +312,8 @@ function DocumentUploadHeaderAction({
   const action = useMemo(
     () => (
       <IconButton
-        aria-label="Upload document"
-        title="Upload document"
+        aria-label="Upload documents"
+        title="Upload documents"
         className="size-7!"
         disabled={disabled}
         onClick={choose}
