@@ -53,16 +53,6 @@ export const documentQueries = {
       );
     }
 
-    if (args.untagged) {
-      q = q.where(({ not, exists }) =>
-        not(
-          exists("tags", (a) =>
-            a.whereExists("tag", (t) => t.where("deletedAt", "IS", null)),
-          ),
-        ),
-      );
-    }
-
     return related(q)
       .orderBy(args.sort, args.direction)
       .orderBy("id", "asc")

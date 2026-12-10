@@ -13,6 +13,15 @@ describe("document sync boundaries", () => {
       "expectedFileId",
     );
   });
+  it("keeps the legacy Untagged argument compatible with Zero's browser query engine", () => {
+    const query = queries.documents.page.fn({
+      ctx,
+      args: { householdId, untagged: true },
+    });
+    const ast = (query as unknown as { ast: unknown }).ast;
+    expect(JSON.stringify(ast)).not.toContain('"NOT EXISTS"');
+  });
+
   it("builds intersecting scoped filters without discarding relationship aliases", () => {
     const query = queries.documents.page.fn({
       ctx,

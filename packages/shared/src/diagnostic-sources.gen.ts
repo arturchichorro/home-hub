@@ -105,7 +105,7 @@ export const diagnosticSources: Readonly<Record<string, number>> = {
   "packages/shared/src/auth.ts": 61,
   "packages/shared/src/diagnostics.ts": 173,
   "packages/shared/src/document-delivery.ts": 84,
-  "packages/shared/src/documents.ts": 144,
+  "packages/shared/src/documents.ts": 146,
   "packages/shared/src/exercise-logs.ts": 51,
   "packages/shared/src/exercise-media.ts": 111,
   "packages/shared/src/habits.ts": 222,

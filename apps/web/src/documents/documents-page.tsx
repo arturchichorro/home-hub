@@ -57,7 +57,6 @@ function DocumentsWorkspace({
       householdId,
       search,
       tagIds,
-      untagged,
       sort,
       direction,
       limit: limit + 1,
@@ -77,7 +76,13 @@ function DocumentsWorkspace({
     dirtyIds.add(focused);
   }
 
-  rows.slice(0, limit).forEach((row, index) => {
+  // Zero frames the ordered page and includes only active tag assignments.
+  // Its client cannot materialize a NOT EXISTS predicate.
+  const visibleRows = rows
+    .slice(0, limit)
+    .filter((row) => !untagged || row.tags.length === 0);
+  const hasMore = rows.length > limit;
+  visibleRows.forEach((row, index) => {
     cached.current.set(row.id, {
       row,
       index: dirtyIds.has(row.id)
@@ -86,7 +91,7 @@ function DocumentsWorkspace({
     });
   });
 
-  const display = rows.slice(0, limit).filter((row) => !dirtyIds.has(row.id));
+  const display = visibleRows.filter((row) => !dirtyIds.has(row.id));
 
   for (const id of dirtyIds) {
     const cachedRow = cached.current.get(id);
@@ -283,12 +288,14 @@ function DocumentsWorkspace({
           <p className="text-sm text-muted">
             {result.type !== "complete"
               ? "Loading documents…"
-              : search || tagIds.length || untagged
-                ? "No matching documents."
-                : "Upload a document to get started."}
+              : untagged && hasMore
+                ? "No untagged documents in the loaded rows."
+                : search || tagIds.length || untagged
+                  ? "No matching documents."
+                  : "Upload a document to get started."}
           </p>
         ) : null}
-        {rows.length > limit ? (
+        {hasMore ? (
           <Button
             variant="ghost"
             disabled={busy || limit >= 999}
