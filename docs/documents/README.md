@@ -14,8 +14,10 @@ descriptions use the cooking-log comment pattern beside the title. Failed drafts
 retain Retry/Discard, focus and navigation/unload/PWA protections.
 
 Each row starts with a clickable 48px image thumbnail or a muted, folded-page
-file-type badge (PDF, DOCX, XLSX, PPTX, TXT, CSV, MD). Clicking opens PDF/image
-preview; download-only formats download directly. Original filenames remain
+file-type badge (PDF, DOCX, XLSX, PPTX, TXT, CSV, MD). The title and actions
+stay on top, with the description, tags, and date below. Clicking an image
+opens the shared image preview with Open file and Download. PDFs keep their
+native preview; download-only formats download directly. Original filenames remain
 searchable and are used for downloads, but are not displayed on rows. A single
 ellipsis menu groups Download, Replace file and confirmed Remove; pending upload
 state lives outside that menu so closing it cannot discard a replacement.
