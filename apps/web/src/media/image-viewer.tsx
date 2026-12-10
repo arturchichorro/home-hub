@@ -10,6 +10,7 @@ import {
   Trash2,
   X,
 } from "@home-hub/ui-web";
+import type { ReactNode } from "react";
 import { ProgressiveImage } from "./progressive-image";
 
 export type DisplayImage = {
@@ -29,6 +30,7 @@ export function ImageViewer<Image extends DisplayImage>({
   deleting,
   deleteDescription,
   actionError,
+  actions,
   onSelect,
   onDelete,
   onOpenChange,
@@ -44,6 +46,7 @@ export function ImageViewer<Image extends DisplayImage>({
   deleting: boolean;
   deleteDescription: string;
   actionError: string | undefined;
+  actions?: ReactNode;
   onSelect: (image: Image) => void;
   onDelete: (image: Image) => void;
   onOpenChange: (open: boolean) => void;
@@ -90,6 +93,11 @@ export function ImageViewer<Image extends DisplayImage>({
         >
           <X aria-hidden="true" />
         </DialogClose>
+        {image && actions && (
+          <div className="pointer-events-none fixed top-4 right-4 left-16 z-10 flex flex-wrap justify-end gap-2 [&>*]:pointer-events-auto">
+            {actions}
+          </div>
+        )}
         {image && canDelete && (
           <ConfirmationPopover
             title="Delete picture?"

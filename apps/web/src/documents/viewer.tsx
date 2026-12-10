@@ -6,6 +6,7 @@ import {
   X,
 } from "@home-hub/ui-web";
 import { useEffect, useState } from "react";
+import { ImageViewer } from "../media/image-viewer";
 import type { MediaSession } from "../media/session";
 import { useBlockAppUpdate } from "../updates/activity";
 import { readDocument } from "./api";
@@ -14,18 +15,24 @@ export function DocumentViewer({
   householdId,
   documentId,
   title,
+  contentType,
   session,
   onClose,
 }: {
   householdId: string;
   documentId: string;
   title: string;
+  contentType: string;
   session: MediaSession;
   onClose: () => void;
 }) {
   const [file, setFile] = useState<Awaited<ReturnType<typeof readDocument>>>();
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [downloadError, setDownloadError] = useState(false);
+  const image = (file?.contentType ?? contentType).startsWith("image/")
+    ? { id: documentId, width: null, height: null }
+    : undefined;
   useBlockAppUpdate(true);
 
   const { accessToken, onSessionExpired, userId } = session;
@@ -58,6 +65,67 @@ export function DocumentViewer({
       alive = false;
     };
   }, [accessToken, onSessionExpired, userId, householdId, documentId, attempt]);
+
+  if (image) {
+    return (
+      <ImageViewer
+        image={image}
+        images={[image]}
+        thumbnailUrl={undefined}
+        viewerUrl={file?.url}
+        error={error}
+        alt={title}
+        canDelete={false}
+        deleting={false}
+        deleteDescription=""
+        actionError={
+          downloadError ? "Unable to download this document." : undefined
+        }
+        onSelect={() => {}}
+        onDelete={() => {}}
+        onOpenChange={(open) => {
+          if (!open) {
+            onClose();
+          }
+        }}
+        actions={
+          <>
+            {file && (
+              <a
+                href={file.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-8 items-center rounded-md bg-raised px-3 text-sm text-foreground hover:bg-surface focus-visible:ring-2 focus-visible:ring-focus-ring"
+              >
+                Open file
+              </a>
+            )}
+            {error && (
+              <Button
+                size="compact"
+                variant="secondary"
+                onClick={() => setAttempt((n) => n + 1)}
+              >
+                Retry preview
+              </Button>
+            )}
+            <Button
+              size="compact"
+              variant="secondary"
+              onClick={() => {
+                setDownloadError(false);
+                void downloadDocument(session, householdId, documentId).catch(
+                  () => setDownloadError(true),
+                );
+              }}
+            >
+              Download
+            </Button>
+          </>
+        }
+      />
+    );
+  }
 
   return (
     <DialogRoot
@@ -94,14 +162,7 @@ export function DocumentViewer({
         ) : (
           <>
             <div className="grid min-h-40 place-items-center">
-              {file.contentType.startsWith("image/") ? (
-                <img
-                  src={file.url}
-                  alt={title}
-                  className="max-h-[75dvh] max-w-full object-contain"
-                  onError={() => setError(true)}
-                />
-              ) : file.contentType === "application/pdf" ? (
+              {file.contentType === "application/pdf" ? (
                 <iframe
                   title={title}
                   src={file.url}

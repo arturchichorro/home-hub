@@ -51,7 +51,11 @@ function DocumentsWorkspace({
   const [limit, setLimit] = useState(50);
   const [focused, setFocused] = useState<string>();
   const [work, setWork] = useState<Record<string, boolean>>({});
-  const [selected, setSelected] = useState<{ id: string; title: string }>();
+  const [selected, setSelected] = useState<{
+    id: string;
+    title: string;
+    contentType: string;
+  }>();
   const [rows, result] = useQuery(
     queries.documents.page({
       householdId,
@@ -162,7 +166,7 @@ function DocumentsWorkspace({
 
   return (
     <DocumentThumbnailProvider session={session} householdId={householdId}>
-      <section aria-label="Documents" className="grid min-w-0 gap-5">
+      <section aria-label="Documents" className="grid min-w-0 gap-3">
         <DocumentUpload
           session={session}
           householdId={householdId}
@@ -242,7 +246,8 @@ function DocumentsWorkspace({
             ) : null}
           </div>
         ) : null}
-        <div className="flex items-center justify-between border-b border-border pb-2 text-xs text-muted">
+        <div className="flex items-center gap-3 border-b border-border pb-2 text-xs text-muted">
+          <span>Sort by</span>
           <button
             type="button"
             disabled={busy}
@@ -280,7 +285,13 @@ function DocumentsWorkspace({
               onBlur={() =>
                 setFocused((id) => (id === row.id ? undefined : id))
               }
-              onPreview={() => setSelected({ id: row.id, title: row.title })}
+              onPreview={(file) =>
+                setSelected({
+                  id: row.id,
+                  title: row.title,
+                  contentType: file.contentType,
+                })
+              }
             />
           ))}
         </ul>
@@ -311,6 +322,7 @@ function DocumentsWorkspace({
             householdId={householdId}
             documentId={selected.id}
             title={selected.title}
+            contentType={selected.contentType}
             onClose={() => setSelected(undefined)}
           />
         ) : null}
@@ -345,7 +357,7 @@ function DocumentRow({
   onWork: Work;
   onFocus: () => void;
   onBlur: () => void;
-  onPreview: () => void;
+  onPreview: (file: NonNullable<PageRow["file"]>) => void;
 }) {
   const zero = useZero();
   const enabled = useZeroMutationEnabled();
@@ -390,7 +402,7 @@ function DocumentRow({
 
   return (
     <li
-      className="min-w-0 py-3"
+      className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 py-2"
       data-document-id={row.id}
       onFocusCapture={(e) => {
         if (e.target instanceof HTMLInputElement) {
@@ -403,56 +415,81 @@ function DocumentRow({
         }
       }}
     >
-      <div className="flex min-w-0 flex-wrap items-start gap-2">
-        <button
-          type="button"
-          aria-label={`Open document: ${row.title}`}
-          title={`Open ${row.title}`}
-          disabled={!file}
-          className="relative size-12 shrink-0 overflow-hidden rounded-sm bg-surface outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-focus-ring"
-          onClick={() => {
-            if (preview) {
-              onPreview();
-            } else {
-              void downloadDocument(session, householdId, row.id).catch(() =>
-                setError("Unable to open this document."),
-              );
-            }
-          }}
-        >
-          <DocumentFileTypeIcon contentType={file?.contentType ?? ""} />
-          {file?.contentType.startsWith("image/") ? (
-            <DocumentThumbnail
-              documentId={row.id}
-              fileId={file.id}
-              title={row.title}
-            />
-          ) : null}
-        </button>
-        <div className="flex min-h-12 min-w-0 flex-1 flex-wrap items-center gap-1">
-          <div className="min-w-32 flex-1">
+      <button
+        type="button"
+        aria-label={`Open document: ${row.title}`}
+        title={`Open ${row.title}`}
+        disabled={!file}
+        className="relative row-span-2 size-12 overflow-hidden rounded-md bg-raised/40 outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-focus-ring"
+        onClick={() => {
+          if (preview) {
+            onPreview(file);
+          } else {
+            void downloadDocument(session, householdId, row.id).catch(() =>
+              setError("Unable to open this document."),
+            );
+          }
+        }}
+      >
+        <DocumentFileTypeIcon contentType={file?.contentType ?? ""} />
+        {file?.contentType.startsWith("image/") ? (
+          <DocumentThumbnail
+            documentId={row.id}
+            fileId={file.id}
+            title={row.title}
+          />
+        ) : null}
+      </button>
+      <div className="col-start-2 row-start-1 min-w-0">
+        <DocumentText
+          householdId={householdId}
+          documentId={row.id}
+          field="title"
+          value={row.title}
+          onWork={onWork}
+        />
+      </div>
+      <div className="col-span-2 col-start-2 row-start-2 min-w-0">
+        {(note || row.description !== null) && (
+          <div className="mb-1 min-w-0">
             <DocumentText
               householdId={householdId}
               documentId={row.id}
-              field="title"
-              value={row.title}
+              field="description"
+              value={row.description ?? ""}
+              onWork={onWork}
+              focus={note}
+            />
+          </div>
+        )}
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          {assigned.map((tag) => (
+            <span
+              key={tag.id}
+              className={`max-w-full wrap-anywhere rounded-sm px-2 py-0.5 text-xs ${tagClasses[tag.color]}`}
+            >
+              {tag.name}
+            </span>
+          ))}
+          <div
+            className="min-w-0"
+            title={`File uploaded ${new Date(uploadedAt).toLocaleString()}`}
+          >
+            <DocumentText
+              householdId={householdId}
+              documentId={row.id}
+              field="documentDate"
+              value={
+                row.documentDate ??
+                new Date(uploadedAt).toISOString().slice(0, 10)
+              }
               onWork={onWork}
             />
           </div>
-          {note || row.description !== null ? (
-            <div className="min-w-32 flex-1">
-              <DocumentText
-                householdId={householdId}
-                documentId={row.id}
-                field="description"
-                value={row.description ?? ""}
-                onWork={onWork}
-                focus={note}
-              />
-            </div>
-          ) : (
+          {!note && row.description === null && (
             <IconButton
               aria-label="Add document description"
+              title="Add description"
               className="size-7!"
               disabled={!enabled}
               onClick={() => setNote(true)}
@@ -461,63 +498,41 @@ function DocumentRow({
             </IconButton>
           )}
         </div>
-        <div className="flex min-h-12 shrink-0 flex-wrap items-center gap-1">
-          <DocumentTagPicker
-            householdId={householdId}
-            documentId={row.id}
-            tags={tags}
-            selected={assigned.map((t) => t.id)}
-            onWork={onWork}
-          />
-          <DocumentUpload
-            session={session}
-            householdId={householdId}
-            documentId={row.id}
-            onWork={onWork}
-            trigger={({ choose, disabled }) => (
-              <DocumentActions
-                title={row.title}
-                replaceDisabled={disabled}
-                removeDisabled={!enabled || blocked}
-                onDownload={() =>
-                  void downloadDocument(session, householdId, row.id).catch(
-                    () => setError("Unable to download this document."),
-                  )
-                }
-                onReplace={choose}
-                onRemove={() => void remove()}
-              />
-            )}
-          />
-        </div>
       </div>
-      <div className="mt-1 flex min-w-0 flex-wrap items-center gap-2 pl-14">
-        {assigned.map((tag) => (
-          <span
-            key={tag.id}
-            className={`max-w-full break-words rounded-sm px-2 py-0.5 text-xs ${tagClasses[tag.color]}`}
-          >
-            {tag.name}
-          </span>
-        ))}
-        <div
-          className="ml-auto min-w-0"
-          title={`File uploaded ${new Date(uploadedAt).toLocaleString()}`}
-        >
-          <DocumentText
-            householdId={householdId}
-            documentId={row.id}
-            field="documentDate"
-            value={
-              row.documentDate ??
-              new Date(uploadedAt).toISOString().slice(0, 10)
-            }
-            onWork={onWork}
-          />
-        </div>
-      </div>
+      <DocumentUpload
+        session={session}
+        householdId={householdId}
+        documentId={row.id}
+        onWork={onWork}
+        trigger={({ choose, disabled }) => (
+          <div className="col-start-3 row-start-1 flex items-center">
+            <DocumentTagPicker
+              householdId={householdId}
+              documentId={row.id}
+              tags={tags}
+              selected={assigned.map((tag) => tag.id)}
+              onWork={onWork}
+            />
+            <DocumentActions
+              title={row.title}
+              replaceDisabled={disabled}
+              removeDisabled={!enabled || blocked}
+              onDownload={() =>
+                void downloadDocument(session, householdId, row.id).catch(() =>
+                  setError("Unable to download this document."),
+                )
+              }
+              onReplace={choose}
+              onRemove={() => void remove()}
+            />
+          </div>
+        )}
+      />
       {error ? (
-        <p role="alert" className="mt-1 text-xs text-muted">
+        <p
+          role="alert"
+          className="col-span-2 col-start-2 mt-1 text-xs text-danger"
+        >
           {error}
         </p>
       ) : null}

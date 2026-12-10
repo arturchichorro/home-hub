@@ -75,7 +75,7 @@ export function DocumentText({
     <>
       <Input
         ref={ref}
-        appearance="seamless"
+        appearance="inline"
         type={date ? "date" : "text"}
         min={date ? "0001-01-01" : undefined}
         max={date ? "9999-12-31" : undefined}
@@ -91,8 +91,8 @@ export function DocumentText({
         aria-errormessage={editor.error ? editor.errorId : undefined}
         className={
           date
-            ? "h-7! w-auto min-w-0 text-xs text-muted"
-            : `h-7! min-w-0 py-1 text-sm ${field === "description" ? "text-muted" : "font-medium"}`
+            ? "h-7! w-auto! max-w-full min-w-0 text-xs text-muted"
+            : `h-7! w-full min-w-0 truncate py-1 text-sm focus:text-clip ${field === "description" ? "text-muted" : "font-semibold"}`
         }
         disabled={!enabled}
         maxLength={field === "title" ? 200 : 1000}
