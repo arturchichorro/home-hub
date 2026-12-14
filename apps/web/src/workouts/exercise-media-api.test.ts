@@ -15,7 +15,14 @@ const identity: ExerciseImageIdentity = {
   variant: "thumbnail",
 };
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+function accessToken(exp: number) {
+  return `header.${btoa(JSON.stringify({ exp })).replace(/=+$/u, "")}.signature`;
+}
 
 describe("exercise media API", () => {
   it("requests server-controlled uploads and validates the response", async () => {
@@ -110,6 +117,55 @@ describe("exercise media API", () => {
     );
     expect(fetch).toHaveBeenCalledTimes(4);
   });
+  it("coalesces reads queued by separate thumbnail timers", async () => {
+    vi.useFakeTimers();
+    const fetch = vi.fn(async () => Response.json({ reads: [] }));
+    vi.stubGlobal("fetch", fetch);
+    const reads = Array.from(
+      { length: 20 },
+      (_, i) =>
+        new Promise((resolve) => {
+          setTimeout(
+            () =>
+              resolve(
+                batchExerciseImageUrl({
+                  ...identity,
+                  attachmentId: crypto.randomUUID(),
+                }),
+              ),
+            i,
+          );
+        }),
+    );
+    await vi.runAllTimersAsync();
+    await Promise.all(reads);
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
+  it("requests session refresh without sending expired, almost expired, or offline bootstrap tokens", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-14T12:00:00Z"));
+    const now = Math.floor(Date.now() / 1000);
+    const fetch = vi.fn(async () => Response.json({ reads: [] }));
+    vi.stubGlobal("fetch", fetch);
+    const reads = [accessToken(now - 1), accessToken(now + 3), ""].map(
+      (accessToken) => batchExerciseImageUrl({ ...identity, accessToken }),
+    );
+    await vi.runAllTimersAsync();
+    expect(await Promise.all(reads)).toEqual(
+      Array(3).fill({ kind: "unauthorized" }),
+    );
+    expect(fetch).not.toHaveBeenCalled();
+
+    const renewed = batchExerciseImageUrl({
+      ...identity,
+      accessToken: accessToken(now + 600),
+    });
+    await vi.runAllTimersAsync();
+    await expect(renewed).resolves.toEqual({ kind: "not_found" });
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
   it("passes authentication failures through and rejects malformed read contracts", async () => {
     const fetch = vi
       .fn()

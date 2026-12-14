@@ -1,27 +1,9 @@
 import { useConnectionState } from "@rocicorp/zero/react";
 import { useEffect } from "react";
+import { accessTokenExpiresAt } from "../auth/access-token-expiry";
 import { refreshAccessToken } from "../auth/api";
 
 const refreshLeadMs = 30_000;
-
-function refreshDeadline(accessToken: string): number | undefined {
-  const payload = accessToken.split(".")[1];
-  if (!payload) {
-    return;
-  }
-
-  try {
-    // The JWT is only decoded to schedule renewal, never to authorize access.
-    const { exp } = JSON.parse(
-      atob(payload.replaceAll("-", "+").replaceAll("_", "/")),
-    );
-    if (typeof exp === "number" && Number.isSafeInteger(exp * 1000)) {
-      return exp * 1000 - refreshLeadMs;
-    }
-  } catch {
-    // The reactive needs-auth path still handles missing or invalid tokens.
-  }
-}
 
 type ZeroAuthRefreshProps = {
   accessToken: string;
@@ -38,14 +20,15 @@ export function watchZeroAuthRefresh(
   needsAuth: boolean,
 ) {
   // Don't add proactive cookie rotations if tabs can't coordinate them.
-  const deadline = needsAuth
-    ? Date.now()
-    : navigator.locks && refreshDeadline(accessToken);
-  if (deadline === undefined) {
+  const expiresAt =
+    !needsAuth && navigator.locks
+      ? accessTokenExpiresAt(accessToken)
+      : undefined;
+  if (!needsAuth && expiresAt === undefined) {
     return;
   }
 
-  let due = deadline;
+  let due = expiresAt === undefined ? Date.now() : expiresAt - refreshLeadMs;
   let retryMs = 5_000;
   let active = true;
   let refreshing = false;
