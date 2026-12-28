@@ -23,7 +23,12 @@ afterEach(() => {
   }
 });
 
-function rehearse(hasTable: boolean, applied: boolean, contactsApplied = true) {
+function rehearse(
+  hasTable: boolean,
+  applied: boolean,
+  contactsApplied = true,
+  contactsPresent = false,
+) {
   const directory = mkdtempSync(join(tmpdir(), "home-hub-cutover-"));
   directories.push(directory);
 
@@ -47,7 +52,7 @@ function rehearse(hasTable: boolean, applied: boolean, contactsApplied = true) {
   mock("curl", 'printf "curl\\n" >> "$TEST_LOG"');
   mock(
     "docker",
-    'printf "docker %s\\n" "$*" >> "$TEST_LOG"\ncase "$*" in *to_regclass*) echo "$TEST_TABLE";; *1795533820795*) echo "$TEST_CONTACTS_CUTOVER";; *created_at*) echo "$TEST_CUTOVER";; esac',
+    'printf "docker %s\\n" "$*" >> "$TEST_LOG"\ncase "$*" in *public.contacts*) echo "$TEST_CONTACTS_PRESENT";; *to_regclass*) echo "$TEST_TABLE";; *1795533820795*) echo "$TEST_CONTACTS_CUTOVER";; *created_at*) echo "$TEST_CUTOVER";; esac',
   );
   writeFileSync(
     join(directory, "scripts/backup-production-postgres.sh"),
@@ -70,6 +75,7 @@ function rehearse(hasTable: boolean, applied: boolean, contactsApplied = true) {
       TEST_TABLE: hasTable ? "t" : "f",
       TEST_CUTOVER: applied ? "f" : "t",
       TEST_CONTACTS_CUTOVER: contactsApplied ? "f" : "t",
+      TEST_CONTACTS_PRESENT: contactsPresent ? "t" : "f",
     },
     stdio: "pipe",
   });
@@ -92,6 +98,19 @@ it("keeps the one-time writer cutover aligned with the actual migration journal"
   );
   expect(migration).toBeDefined();
   expect(source).toContain(`created_at >= ${migration?.when}`);
+});
+
+it("stops old writers before dropping Contacts without a dedicated backup", () => {
+  const commands = rehearse(true, true, true, true);
+  const stop = commands.findIndex((line) =>
+    line.endsWith("stop api zero-cache"),
+  );
+  const migrate = commands.findIndex((line) =>
+    line.endsWith("run --rm migrate"),
+  );
+  expect(stop).toBeGreaterThan(-1);
+  expect(migrate).toBeGreaterThan(stop);
+  expect(commands).not.toContain("backup");
 });
 
 it.each([

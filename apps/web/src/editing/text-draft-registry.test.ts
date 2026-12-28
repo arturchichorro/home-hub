@@ -50,8 +50,6 @@ it("honors live confirmed-save getters before post-save navigation finishes", ()
     }),
   );
   expect(registry.hasChanges()).toBe(true);
-  // Contact creation acknowledges first, then awaits navigation before clearing
-  // its busy UI. Busy is not evidence of an unacknowledged draft.
   saved = true;
   expect(registry.hasChanges()).toBe(false);
   registry.refresh();

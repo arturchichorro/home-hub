@@ -3,10 +3,6 @@ import { createDbClient } from "@home-hub/database/client";
 import {
   calendarItems,
   calendarMedia,
-  contactEntries,
-  contactEntryPeople,
-  contactMedia,
-  contacts,
   exerciseMedia,
   exercises,
   householdMembers,
@@ -27,21 +23,12 @@ import { createZeroDbProvider } from "./db-provider";
 import { mutateWithHabitWorkouts } from "./mutate-with-habit-workouts";
 
 const url = process.env.TEST_DATABASE_URL;
-const kinds = [
-  "recipe",
-  "calendar",
-  "moodboard",
-  "exercise",
-  "contact-profile",
-  "contact-entry",
-] as const;
+const kinds = ["recipe", "calendar", "moodboard", "exercise"] as const;
 const tables = {
   recipe: recipeMedia,
   calendar: calendarMedia,
   moodboard: listMedia,
   exercise: exerciseMedia,
-  "contact-profile": contactMedia,
-  "contact-entry": contactMedia,
 };
 
 describe.runIf(Boolean(url))("attachment removal through Zero", () => {
@@ -163,45 +150,6 @@ describe.runIf(Boolean(url))("attachment removal through Zero", () => {
         mediaId: assetId,
         sortKey: 0,
       });
-    } else {
-      const contactId = kind === "contact-profile" ? parentId : randomUUID();
-      await client.db.insert(contacts).values({
-        id: contactId,
-        householdId,
-        name: "Person",
-        normalizedName: "person",
-        searchText: "Person",
-        lastWriteId: randomUUID(),
-        lastWriteHash: "fixture",
-      });
-      if (kind === "contact-entry") {
-        await client.db.transaction(async (tx) => {
-          await tx.insert(contactEntries).values({
-            id: parentId,
-            householdId,
-            entryOn: "2026-01-01",
-            note: "Caption",
-            published: true,
-            createdBy: userId,
-            lastEditedBy: userId,
-            lastWriteId: randomUUID(),
-            lastWriteHash: "fixture",
-          });
-          await tx
-            .insert(contactEntryPeople)
-            .values({ householdId, entryId: parentId, contactId });
-        });
-      }
-      await client.db.insert(contactMedia).values({
-        id: attachmentId,
-        householdId,
-        parentId,
-        contactId: kind === "contact-profile" ? parentId : null,
-        entryId: kind === "contact-entry" ? parentId : null,
-        mediaId: assetId,
-        published: true,
-        sortKey: 0,
-      });
     }
     return {
       kind,
@@ -268,9 +216,8 @@ describe.runIf(Boolean(url))("attachment removal through Zero", () => {
       await expect(run(command(f), outsider)).rejects.toMatchObject({
         details: { kind: "forbidden" },
       });
-      const moduleKey = kind.startsWith("contact-")
-        ? "contacts"
-        : kind === "moodboard"
+      const moduleKey =
+        kind === "moodboard"
           ? "lists"
           : kind === "exercise"
             ? "workouts"
@@ -307,22 +254,8 @@ describe.runIf(Boolean(url))("attachment removal through Zero", () => {
     },
   );
 
-  it("preserves the last-content guard and rolls attachment changes back with Zero's transaction", async () => {
-    const f = await fixture("contact-entry");
-    await client.db
-      .update(contactEntries)
-      .set({ note: "" })
-      .where(eq(contactEntries.id, f.parentId));
-    await expect(run(command(f))).rejects.toMatchObject({
-      details: { kind: "invalid_action" },
-    });
-    expect(await attachment(f.kind, f.attachmentId)).toEqual({
-      deletedAt: null,
-    });
-    await client.db
-      .update(contactEntries)
-      .set({ note: "Keep this text" })
-      .where(eq(contactEntries.id, f.parentId));
+  it("rolls attachment changes back with Zero’s transaction", async () => {
+    const f = await fixture("exercise");
     await expect(
       createZeroDbProvider({ db: client.db }).transaction(async (tx) => {
         await mutateWithHabitWorkouts(
@@ -337,14 +270,5 @@ describe.runIf(Boolean(url))("attachment removal through Zero", () => {
     expect(await attachment(f.kind, f.attachmentId)).toEqual({
       deletedAt: null,
     });
-    await run(command(f));
-    expect(
-      (
-        await client.db
-          .select()
-          .from(contactEntries)
-          .where(eq(contactEntries.id, f.parentId))
-      )[0],
-    ).toMatchObject({ note: "Keep this text", deletedAt: null });
   });
 });

@@ -3,7 +3,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import { AppHeaderRightComponentContext } from "../app-header-right-component";
 import { CalendarMedia } from "../calendar/calendar-media";
-import { ContactMedia } from "../contacts/contact-media";
 import { MoodboardUploads } from "../lists/moodboard-uploads";
 import { RecipeImageUploadForm } from "../recipes/recipe-image-upload-form";
 import { ExerciseMedia } from "../workouts/exercise-media";
@@ -45,12 +44,6 @@ it.each([
     <CalendarMedia key="calendar" {...common}>
       {({ upload }) => upload}
     </CalendarMedia>,
-  ],
-  [
-    "contact",
-    <ContactMedia key="contact" {...common} kind="profile">
-      {({ upload }) => upload}
-    </ContactMedia>,
   ],
   [
     "exercise",

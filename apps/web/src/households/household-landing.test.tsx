@@ -57,7 +57,7 @@ it("opens the first sidebar membership, not alphabetical/last-visited household 
 
 it("uses the requested household's own preference and falls back to Settings only after readiness", () => {
   query.mockReturnValueOnce([
-    [member("b"), member("a", ["contacts"])],
+    [member("b"), member("a", ["documents"])],
     complete,
   ]);
   query.mockReturnValueOnce([[], complete]);
@@ -115,7 +115,6 @@ it("uses positive cached membership and complete cached module settings for a co
         "habits",
         "workouts",
         "documents",
-        "contacts",
       ].map((moduleKey) => ({
         moduleKey,
         enabled: moduleKey === "recipes" || moduleKey === "calendar",

@@ -21,7 +21,7 @@ const cases = [
   [
     "setHouseholdModuleEnabled",
     "setModule",
-    { householdId: id, moduleKey: "contacts", enabled: true },
+    { householdId: id, moduleKey: "documents", enabled: true },
   ],
   ["revokeHouseholdInvite", "revokeInvite", { householdId: id, inviteId: id }],
 ] as const;

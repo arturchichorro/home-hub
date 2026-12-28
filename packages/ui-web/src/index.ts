@@ -61,7 +61,6 @@ export {
   LogOut,
   MessageSquare,
   MoreHorizontal,
-  NotebookPen,
   PanelLeft,
   Pencil,
   Play,

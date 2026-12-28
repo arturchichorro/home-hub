@@ -74,9 +74,9 @@ describe.runIf(Boolean(url))(
           ctx: { userId: owner },
         }),
       );
-      expect(modules.find((row) => row.moduleKey === "contacts")?.enabled).toBe(
-        false,
-      );
+      expect(
+        modules.find((row) => row.moduleKey === "documents")?.enabled,
+      ).toBe(false);
       await expect(
         createZeroDbProvider({ db: client.db }).transaction(async (tx) => {
           await mutateWithHabitWorkouts(tx, owner, "households.create", {
@@ -101,7 +101,7 @@ describe.runIf(Boolean(url))(
         await expect(
           run(
             "setModule",
-            { householdId, moduleKey: "contacts", enabled: true },
+            { householdId, moduleKey: "documents", enabled: true },
             actor,
           ),
         ).rejects.toMatchObject({ details: { kind: "forbidden" } });
@@ -112,7 +112,7 @@ describe.runIf(Boolean(url))(
       await run("rename", { householdId, name: "Renamed" });
       await run("setModule", {
         householdId,
-        moduleKey: "contacts",
+        moduleKey: "documents",
         enabled: true,
       });
       expect(

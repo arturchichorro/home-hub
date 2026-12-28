@@ -8,41 +8,13 @@ import {
 } from "./modules";
 
 describe("household module catalogue", () => {
-  it("defines the stable initial module keys", () => {
-    expect(householdModuleKeys).toEqual([
-      "lists",
-      "recipes",
-      "habits",
-      "workouts",
-      "documents",
-      "contacts",
-      "calendar",
-    ]);
-    expect(householdModuleCatalog.map(({ key }) => key)).toEqual([
-      "lists",
-      "recipes",
-      "habits",
-      "workouts",
-      "documents",
-      "contacts",
-      "calendar",
-    ]);
-  });
-
-  it("contains no duplicate keys", () => {
-    const keys = householdModuleCatalog.map(({ key }) => key);
-
-    expect(new Set(keys).size).toBe(keys.length);
-  });
-
-  it("enables Lists and Recipes but not Habits by default", () => {
+  it("defines the supported modules and their defaults", () => {
     expect(householdModuleCatalog).toEqual([
       { key: "lists", label: "Lists", defaultEnabled: true },
       { key: "recipes", label: "Recipes", defaultEnabled: true },
       { key: "habits", label: "Habits", defaultEnabled: false },
       { key: "workouts", label: "Workouts", defaultEnabled: false },
       { key: "documents", label: "Documents", defaultEnabled: false },
-      { key: "contacts", label: "Contacts", defaultEnabled: false },
       { key: "calendar", label: "Calendar", defaultEnabled: false },
     ]);
   });

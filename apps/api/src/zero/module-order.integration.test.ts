@@ -119,7 +119,6 @@ describe.runIf(Boolean(url))("personal module ordering on PostgreSQL", () => {
       "habits",
       "workouts",
       "documents",
-      "contacts",
     ]);
     expect((await mine(owner)).map((row) => row.moduleOrder)).toEqual([[], []]);
     const settings = await client.db
@@ -223,16 +222,15 @@ describe.runIf(Boolean(url))("personal module ordering on PostgreSQL", () => {
   it("serializes concurrent moves without erasing an independent move or hidden modules", async () => {
     await Promise.all([
       reorder(first, member, "recipes", ["recipes", "lists"]),
-      reorder(first, member, "contacts", ["contacts", "calendar"]),
+      reorder(first, member, "documents", ["documents", "calendar"]),
     ]);
     expect((await mine())[0]?.moduleOrder).toEqual([
-      "contacts",
+      "documents",
       "calendar",
       "recipes",
       "lists",
       "habits",
       "workouts",
-      "documents",
     ]);
     const rows = await client.db
       .select()
