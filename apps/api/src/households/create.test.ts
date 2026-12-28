@@ -145,11 +145,6 @@ describe("create household service", () => {
         },
         {
           householdId: result.household.id,
-          moduleKey: "contacts",
-          enabled: false,
-        },
-        {
-          householdId: result.household.id,
           moduleKey: "calendar",
           enabled: false,
         },

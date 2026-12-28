@@ -23,7 +23,6 @@ import {
   IconButton,
   InlineAlert,
   ListTodo,
-  NotebookPen,
   Settings,
   UserPlus,
   X,
@@ -112,12 +111,6 @@ const moduleDefinitions: readonly ModuleDefinition[] = [
     label: "Documents",
     Icon: FileText,
     to: "/households/$householdId/documents",
-  },
-  {
-    key: "contacts",
-    label: "Contacts",
-    Icon: NotebookPen,
-    to: "/households/$householdId/contacts",
   },
   {
     key: "settings",

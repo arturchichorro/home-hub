@@ -35,6 +35,10 @@ describe.runIf(Boolean(url))("application schema cleanup", () => {
       "logs",
       "log_entries",
       "log_categories",
+      "contacts",
+      "contact_entries",
+      "contact_entry_people",
+      "contact_media",
       "workout_logs",
       "workout_log_exercises",
       "workout_log_sets",
@@ -44,11 +48,11 @@ describe.runIf(Boolean(url))("application schema cleanup", () => {
       expect(actual).not.toContain(name);
     }
   });
-  it("has no abandoned statistics functions or unused public enums, and keeps live Contacts constraints", async () => {
+  it("has no retired feature functions or unused public enums", async () => {
     const abandoned = (
       await client.db.execute(sql`
       SELECT p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
-      WHERE n.nspname='public' AND p.proname IN ('refresh_exercise_statistics','refresh_habit_weekly_statistics','refresh_log_last_entry')
+      WHERE n.nspname='public' AND p.proname IN ('refresh_exercise_statistics','refresh_habit_weekly_statistics','refresh_log_last_entry','check_contact_entry_people')
     `)
     ).rows;
     expect(abandoned).toEqual([]);
@@ -61,13 +65,5 @@ describe.runIf(Boolean(url))("application schema cleanup", () => {
     `)
     ).rows;
     expect(unusedEnums).toEqual([]);
-    const constraints = (
-      await client.db.execute(sql`
-      SELECT t.tgname FROM pg_trigger t JOIN pg_proc p ON p.oid=t.tgfoid
-      JOIN pg_namespace n ON n.oid=p.pronamespace
-      WHERE n.nspname='public' AND p.proname='check_contact_entry_people' AND NOT t.tgisinternal
-    `)
-    ).rows;
-    expect(constraints.length).toBeGreaterThan(0);
   });
 });

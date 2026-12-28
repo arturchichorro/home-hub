@@ -106,19 +106,9 @@ The unmerged statistics-table proposal was removed, including its migration,
 generated snapshot/schema entries, functions, queries and refresh hooks. It was
 applied only to removed disposable fixtures, not a persistent database.
 
-A fresh replay through migration `0058` has **36 application tables**, all used:
-authentication (2), household/module management (4), Calendar (3), Habits (3),
-Lists/Flashcards/Moodboards (4), Recipes (4), shared media (1),
-Workouts/canonical training (7), Documents (4), and Contacts (4).
-
-No unused public enum remains. The single application-owned public function,
-`check_contact_entry_people`, backs live Contacts constraint triggers. Existing
-constraints/indexes and the explicit publication serve current records/queries;
-no structure was dropped merely because a UI does not expose it. Auth records
-and Zero/Drizzle internal schemas are necessary infrastructure, not dead tables.
-
-Canonical migration `0053` already drops the five legacy training tables;
-Contacts `0057` drops the three obsolete Logs tables and their trigger function.
-Those migrations and their data-loss/backup safeguards are unchanged. This audit
-covers declared schema, runtime references and a disposable migrated catalog,
-not uninspected production drift. No new database migration is required.
+A fresh replay through `0064` has **33 application tables** after removing the four
+Contacts tables and their constraint trigger function. Canonical migration `0053`
+already drops the five legacy training tables, and historical `0057` drops the
+three obsolete Logs tables and their trigger function. Applied migrations and
+historical cutover safeguards are unchanged. This audit covers the declared and
+disposable migrated schema, not uninspected production drift.

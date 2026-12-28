@@ -61,9 +61,9 @@ no additional derivative, signing request or backend change is required.
 ## Attachment removal
 
 Database-only unlinking uses the `attachments.remove` Zero custom mutator across
-Recipes, Calendar, Moodboards, Exercises and Contacts. Client recipes optimistically
+Recipes, Calendar, Moodboards and Exercises. Client recipes optimistically
 hide the attachment; authoritative server overrides preserve existing authorization,
-parent locks, retained assets, counts and contact-entry last-content protection.
+parent locks, retained assets and counts.
 There are no HTTP metadata-deletion endpoints or parallel hidden-ID caches. Upload,
 processing and signed delivery remain HTTP boundaries.
 

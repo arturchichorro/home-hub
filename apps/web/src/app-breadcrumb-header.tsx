@@ -18,7 +18,6 @@ type BreadcrumbLocation = {
     | "habits"
     | "workouts"
     | "documents"
-    | "contacts"
     | "calendar";
   recipeId?: string;
   listId?: string;
@@ -26,7 +25,6 @@ type BreadcrumbLocation = {
   exerciseId?: string;
   habitId?: string;
   training?: "history" | "session";
-  contactId?: string;
 };
 
 export function getBreadcrumbLocation(pathname: string): BreadcrumbLocation {
@@ -43,7 +41,6 @@ export function getBreadcrumbLocation(pathname: string): BreadcrumbLocation {
     segments[2] === "habits" ||
     segments[2] === "workouts" ||
     segments[2] === "documents" ||
-    segments[2] === "contacts" ||
     segments[2] === "calendar"
       ? segments[2]
       : undefined;
@@ -78,10 +75,6 @@ export function getBreadcrumbLocation(pathname: string): BreadcrumbLocation {
     } else {
       location.workoutId = segments[3];
     }
-  }
-
-  if (module === "contacts" && segments[3]) {
-    location.contactId = segments[3];
   }
 
   return location;
@@ -210,26 +203,6 @@ function HabitBreadcrumb({
   );
 }
 
-function ContactBreadcrumb({
-  householdId,
-  contactId,
-}: {
-  householdId: string;
-  contactId: string;
-}) {
-  const [contact] = useQuery(
-    queries.contacts.detail({ householdId, contactId }),
-  );
-  return (
-    <>
-      <BreadcrumbSeparator />
-      <li className="min-w-0 flex-1 truncate" aria-current="page">
-        {contact?.name ?? "Contact"}
-      </li>
-    </>
-  );
-}
-
 export function AppBreadcrumbHeader({
   onOpenSidebar,
   rightComponent,
@@ -255,11 +228,9 @@ export function AppBreadcrumbHeader({
               ? "Workouts"
               : location.module === "documents"
                 ? "Documents"
-                : location.module === "contacts"
-                  ? "Contacts"
-                  : location.module === "calendar"
-                    ? "Calendar"
-                    : undefined;
+                : location.module === "calendar"
+                  ? "Calendar"
+                  : undefined;
 
   return (
     <header className="sticky top-0 z-40 flex h-14 min-w-0 items-center gap-2 border-b border-border bg-canvas px-4 sm:px-6 lg:px-8">
@@ -314,14 +285,6 @@ export function AppBreadcrumbHeader({
                     className="rounded-sm text-muted outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus-ring"
                   >
                     Lists
-                  </Link>
-                ) : location.contactId ? (
-                  <Link
-                    to="/households/$householdId/contacts"
-                    params={{ householdId: location.householdId }}
-                    className="rounded-sm text-muted outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus-ring"
-                  >
-                    Contacts
                   </Link>
                 ) : location.habitId ? (
                   <Link
@@ -394,12 +357,6 @@ export function AppBreadcrumbHeader({
               </BreadcrumbItem>
             </>
           )}
-          {location.householdId && location.contactId ? (
-            <ContactBreadcrumb
-              householdId={location.householdId}
-              contactId={location.contactId}
-            />
-          ) : null}
         </ol>
       </nav>
       {rightComponent ? (

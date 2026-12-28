@@ -42,11 +42,16 @@ if [[ "$migration_table" == "t" ]]; then
     exec -T postgres psql -X -U home_hub -d home_hub -At -v ON_ERROR_STOP=1 \
     -c 'SELECT NOT EXISTS (SELECT FROM drizzle.__drizzle_migrations WHERE created_at >= 1795533820795);')"
 fi
-# Contacts deliberately discards legacy Logs. The release automatically performs
-# maintenance and backup before acknowledging readiness to its migrator only.
+# Stop old writers and subscriptions before dropping the retired Contacts tables.
+contacts_present="$(docker compose --env-file "$environment_file" -f "$compose_file" \
+  exec -T postgres psql -X -U home_hub -d home_hub -At -v ON_ERROR_STOP=1 \
+  -c "SELECT to_regclass('public.contacts') IS NOT NULL;")"
 migration_options=(--rm)
-if [[ "$needs_logging_cutover" != "f" || "$needs_contacts_cutover" != "f" ]]; then
+if [[ "$needs_logging_cutover" != "f" || "$needs_contacts_cutover" != "f" || "$contacts_present" != "f" ]]; then
   docker compose --env-file "$environment_file" -f "$compose_file" stop api zero-cache
+fi
+# Retain the safeguards if replaying the historical Logs/training cutovers.
+if [[ "$needs_logging_cutover" != "f" || "$needs_contacts_cutover" != "f" ]]; then
   ./scripts/backup-production-postgres.sh
   if [[ "$needs_logging_cutover" != "f" ]]; then
     migration_options+=(-e HOME_HUB_LOGGING_CUTOVER_READY=1)

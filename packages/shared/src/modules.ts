@@ -6,7 +6,6 @@ export const householdModuleKeys = [
   "habits",
   "workouts",
   "documents",
-  "contacts",
   "calendar",
 ] as const;
 
@@ -26,7 +25,6 @@ export const householdModuleCatalog = [
   { key: "habits", label: "Habits", defaultEnabled: false },
   { key: "workouts", label: "Workouts", defaultEnabled: false },
   { key: "documents", label: "Documents", defaultEnabled: false },
-  { key: "contacts", label: "Contacts", defaultEnabled: false },
   { key: "calendar", label: "Calendar", defaultEnabled: false },
 ] as const satisfies readonly HouseholdModuleDefinition[];
 

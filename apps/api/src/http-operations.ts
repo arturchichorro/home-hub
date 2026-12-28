@@ -55,9 +55,7 @@ export function httpOperation(
         ? "workouts"
         : route.startsWith("/api/households/:householdId/calendar/items/")
           ? "calendar"
-          : route.startsWith("/api/households/:householdId/contacts/")
-            ? "contacts"
-            : undefined;
+          : undefined;
 
   if (media) {
     if (route.endsWith("/confirm")) {

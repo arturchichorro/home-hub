@@ -160,7 +160,18 @@ then reads migrated measurements from a fresh SQLite replica under the same app
 namespace while retaining the original file. This is not a production-data rehearsal
 or permission to deploy.
 
-## Contacts replacement cutover (0057)
+## Contacts retirement (0064)
+
+The release stops the old API and Zero cache before dropping Contacts. Migration
+`0064` irreversibly removes profiles, entries, picture links, any Contacts-only
+media metadata, and the Contacts module settings and sidebar preference. Other
+modules' media records are preserved. Private object storage is left untouched;
+Contacts routes no longer issue signed links, and previously issued ones expire.
+There is no dedicated Contacts export or backup step. Routine full-database
+backups taken before removal can still contain Contacts until they expire under
+the existing backup policy.
+
+## Historical Logs-to-Contacts cutover (0057)
 
 This migration deliberately drops the former household Logs topics, categories and
 entries. It does not convert them and does not affect operational diagnostics,
@@ -175,8 +186,8 @@ flag; a pending 0057 is handled automatically by the normal release.
    Backup failure prevents migration. Inspect/retain the recoverable backup;
    the connection-local `home_hub.contacts_cutover_ready=1` is an internal safety
    acknowledgement, not a setting to add to application services.
-3. Start matching API/official Zero/web, verify household setting preservation,
-   profiles, note sharing and picture-only entries, then resume users.
+3. Start matching API/official Zero/web. For a release that includes `0064`, verify
+   that Contacts is gone and other modules are unaffected before resuming use.
    No new browser storage key or manual replica reset is required by this feature.
 
 Migration journal timestamp **1795533820795** identifies this cutover. Keep

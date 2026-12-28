@@ -2,8 +2,6 @@ import { Hono } from "hono";
 import { type CreateAuthRoutesInput, createAuthRoutes } from "./auth/routes";
 import type { CalendarMediaServices } from "./calendar/media";
 import { createCalendarMediaRoutes } from "./calendar/routes";
-import type { ContactMediaServices } from "./contacts/media";
-import { createContactMediaRoutes } from "./contacts/media-routes";
 import { withDiagnosticOperation } from "./diagnostics";
 import { createDocumentRoutes } from "./documents/routes";
 import type { DocumentServices } from "./documents/service";
@@ -41,8 +39,6 @@ export type CreateAppInput = {
   calendarMedia?: CalendarMediaServices;
   documents?: DocumentServices;
   listMedia?: ListMediaServices;
-  contactProfileMedia?: ContactMediaServices;
-  contactEntryMedia?: ContactMediaServices;
   infrastructure: {
     isProduction: boolean;
     jwtSecret: string;
@@ -104,25 +100,6 @@ export function createApp(input: CreateAppInput) {
     app.route(
       "/api/households/:householdId/lists",
       createListMediaRoutes({ jwtSecret, services: input.listMedia }),
-    );
-  }
-
-  if (input.contactProfileMedia) {
-    app.route(
-      "/api/households/:householdId/contacts/profiles",
-      createContactMediaRoutes({
-        jwtSecret,
-        services: input.contactProfileMedia,
-      }),
-    );
-  }
-  if (input.contactEntryMedia) {
-    app.route(
-      "/api/households/:householdId/contacts/entries",
-      createContactMediaRoutes({
-        jwtSecret,
-        services: input.contactEntryMedia,
-      }),
     );
   }
 

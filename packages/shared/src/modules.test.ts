@@ -15,18 +15,11 @@ describe("household module catalogue", () => {
       "habits",
       "workouts",
       "documents",
-      "contacts",
       "calendar",
     ]);
-    expect(householdModuleCatalog.map(({ key }) => key)).toEqual([
-      "lists",
-      "recipes",
-      "habits",
-      "workouts",
-      "documents",
-      "contacts",
-      "calendar",
-    ]);
+    expect(householdModuleCatalog.map(({ key }) => key)).toEqual(
+      householdModuleKeys,
+    );
   });
 
   it("contains no duplicate keys", () => {
@@ -42,7 +35,6 @@ describe("household module catalogue", () => {
       { key: "habits", label: "Habits", defaultEnabled: false },
       { key: "workouts", label: "Workouts", defaultEnabled: false },
       { key: "documents", label: "Documents", defaultEnabled: false },
-      { key: "contacts", label: "Contacts", defaultEnabled: false },
       { key: "calendar", label: "Calendar", defaultEnabled: false },
     ]);
   });
