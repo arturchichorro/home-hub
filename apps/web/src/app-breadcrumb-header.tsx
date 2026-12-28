@@ -3,6 +3,11 @@ import { ChevronRight, IconButton, PanelLeft } from "@home-hub/ui-web";
 import { useQuery } from "@rocicorp/zero/react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import {
+  findNavigationItem,
+  householdModuleRoute,
+  type NavigationKey,
+} from "./households/navigation";
 
 type AppBreadcrumbHeaderProps = {
   onOpenSidebar: () => void;
@@ -11,14 +16,7 @@ type AppBreadcrumbHeaderProps = {
 
 type BreadcrumbLocation = {
   householdId?: string;
-  module?:
-    | "recipes"
-    | "settings"
-    | "lists"
-    | "habits"
-    | "workouts"
-    | "documents"
-    | "calendar";
+  module?: NavigationKey;
   recipeId?: string;
   listId?: string;
   workoutId?: string;
@@ -34,16 +32,7 @@ export function getBreadcrumbLocation(pathname: string): BreadcrumbLocation {
     return {};
   }
 
-  const module =
-    segments[2] === "recipes" ||
-    segments[2] === "settings" ||
-    segments[2] === "lists" ||
-    segments[2] === "habits" ||
-    segments[2] === "workouts" ||
-    segments[2] === "documents" ||
-    segments[2] === "calendar"
-      ? segments[2]
-      : undefined;
+  const module = findNavigationItem(segments[2])?.key;
 
   const location: BreadcrumbLocation = { householdId: segments[1] };
 
@@ -215,22 +204,7 @@ export function AppBreadcrumbHeader({
   const household = households.find(
     (candidate) => candidate.id === location.householdId,
   );
-  const moduleLabel =
-    location.module === "recipes"
-      ? "Recipes"
-      : location.module === "lists"
-        ? "Lists"
-        : location.module === "settings"
-          ? "Settings"
-          : location.module === "habits"
-            ? "Habits"
-            : location.module === "workouts"
-              ? "Workouts"
-              : location.module === "documents"
-                ? "Documents"
-                : location.module === "calendar"
-                  ? "Calendar"
-                  : undefined;
+  const moduleLabel = findNavigationItem(location.module)?.label;
 
   return (
     <header className="sticky top-0 z-40 flex h-14 min-w-0 items-center gap-2 border-b border-border bg-canvas px-4 sm:px-6 lg:px-8">
@@ -268,25 +242,7 @@ export function AppBreadcrumbHeader({
             <>
               <BreadcrumbSeparator />
               <BreadcrumbItem>
-                {location.recipeId ? (
-                  <Link
-                    to="/households/$householdId/recipes"
-                    params={{ householdId: location.householdId }}
-                    className="rounded-sm text-muted outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus-ring"
-                  >
-                    {moduleLabel}
-                  </Link>
-                ) : location.module === "lists" &&
-                  location.listId &&
-                  location.householdId ? (
-                  <Link
-                    to="/households/$householdId/lists"
-                    params={{ householdId: location.householdId }}
-                    className="rounded-sm text-muted outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus-ring"
-                  >
-                    Lists
-                  </Link>
-                ) : location.habitId ? (
+                {location.habitId ? (
                   <Link
                     to="/households/$householdId/habits"
                     params={{ householdId: location.householdId }}
@@ -296,13 +252,15 @@ export function AppBreadcrumbHeader({
                     })}
                     className="rounded-sm text-muted outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus-ring"
                   >
-                    Habits
+                    {moduleLabel}
                   </Link>
-                ) : location.workoutId ||
+                ) : location.recipeId ||
+                  location.listId ||
+                  location.workoutId ||
                   location.training ||
                   location.exerciseId ? (
                   <Link
-                    to="/households/$householdId/workouts"
+                    to={householdModuleRoute(location.module)}
                     activeOptions={{ exact: true }}
                     params={{ householdId: location.householdId }}
                     className="rounded-sm text-muted outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus-ring"

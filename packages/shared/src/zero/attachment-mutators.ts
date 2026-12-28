@@ -19,13 +19,7 @@ export type AttachmentRemovalInput = Omit<
 >;
 
 export const attachmentRemovalResultSchema = z.object({
-  kind: z.enum([
-    "success",
-    "unauthorized",
-    "forbidden",
-    "not_found",
-    "invalid_action",
-  ]),
+  kind: z.enum(["success", "unauthorized", "forbidden", "not_found"]),
 });
 
 const define = defineMutatorWithType<Schema, ZeroAuthContext>();
