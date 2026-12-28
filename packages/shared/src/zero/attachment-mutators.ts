@@ -5,14 +5,7 @@ import { type Schema, zql } from "./schema.gen";
 
 export const attachmentRemovalSchema = z
   .object({
-    kind: z.enum([
-      "recipe",
-      "calendar",
-      "moodboard",
-      "exercise",
-      "contact-profile",
-      "contact-entry",
-    ]),
+    kind: z.enum(["recipe", "calendar", "moodboard", "exercise"]),
     householdId: z.uuid(),
     parentId: z.uuid(),
     attachmentId: z.uuid(),
@@ -26,13 +19,7 @@ export type AttachmentRemovalInput = Omit<
 >;
 
 export const attachmentRemovalResultSchema = z.object({
-  kind: z.enum([
-    "success",
-    "unauthorized",
-    "forbidden",
-    "not_found",
-    "invalid_action",
-  ]),
+  kind: z.enum(["success", "unauthorized", "forbidden", "not_found"]),
 });
 
 const define = defineMutatorWithType<Schema, ZeroAuthContext>();
@@ -104,49 +91,6 @@ export const attachmentMutators = {
         if (row) {
           await tx.mutate.exerciseMedia.update(change);
         }
-        break;
-      }
-      case "contact-profile":
-      case "contact-entry": {
-        const row = await tx.run(
-          zql.contactMedia
-            .where("id", args.attachmentId)
-            .where("householdId", args.householdId)
-            .where("parentId", args.parentId)
-            .where(
-              args.kind === "contact-profile" ? "contactId" : "entryId",
-              args.parentId,
-            )
-            .where("deletedAt", "IS", null)
-            .one(),
-        );
-        if (!row) {
-          break;
-        }
-
-        if (args.kind === "contact-entry" && row.published) {
-          const entry = await tx.run(
-            zql.contactEntries
-              .where("id", args.parentId)
-              .where("householdId", args.householdId)
-              .one(),
-          );
-          const others = await tx.run(
-            zql.contactMedia
-              .where("entryId", args.parentId)
-              .where("id", "!=", row.id)
-              .where("published", true)
-              .where("deletedAt", "IS", null)
-              .limit(1),
-          );
-          if (!(entry?.note ?? "").trim() && !others.length) {
-            // Never optimistically empty a shared published entry. The server
-            // decides against its locked canonical text and confirmed pictures.
-            break;
-          }
-        }
-
-        await tx.mutate.contactMedia.update({ ...change, published: false });
         break;
       }
     }

@@ -7,7 +7,6 @@ import {
 import { DragDropProvider } from "@dnd-kit/react";
 import { isSortable, useSortable } from "@dnd-kit/react/sortable";
 import { enabledHouseholdModules } from "@home-hub/shared/module-order";
-import type { HouseholdModuleKey } from "@home-hub/shared/modules";
 import { mutators } from "@home-hub/shared/zero/mutators";
 import { queries } from "@home-hub/shared/zero/queries";
 import {
@@ -23,7 +22,6 @@ import {
   IconButton,
   InlineAlert,
   ListTodo,
-  NotebookPen,
   Settings,
   UserPlus,
   X,
@@ -34,7 +32,11 @@ import { type ReactNode, type Ref, useRef, useState } from "react";
 import { AccountMenu } from "./auth/account-menu";
 import { CreateHouseholdDialog } from "./households/create-household-dialog";
 import { JoinHouseholdDialog } from "./households/join-household-dialog";
-import type { HouseholdModuleRoute } from "./households/navigation";
+import {
+  findNavigationItem,
+  householdModuleRoute,
+  type NavigationKey,
+} from "./households/navigation";
 import { useBlockAppUpdate } from "./updates/activity";
 import { acknowledgeMutation } from "./zero/acknowledge-mutation";
 import { ZeroConnectionStatus } from "./zero/connection-status";
@@ -69,63 +71,15 @@ type HouseholdNavigationGroupProps = {
   onNavigate?: (() => void) | undefined;
 };
 
-type ModuleDefinition = {
-  key: HouseholdModuleKey | "settings";
-  label: string;
-  Icon: typeof BookOpen;
-  to: HouseholdModuleRoute;
-};
-
-const moduleDefinitions: readonly ModuleDefinition[] = [
-  {
-    key: "calendar",
-    label: "Calendar",
-    Icon: Calendar,
-    to: "/households/$householdId/calendar",
-  },
-  {
-    key: "lists",
-    label: "Lists",
-    Icon: ListTodo,
-    to: "/households/$householdId/lists",
-  },
-  {
-    key: "recipes",
-    label: "Recipes",
-    Icon: BookOpen,
-    to: "/households/$householdId/recipes",
-  },
-  {
-    key: "habits",
-    label: "Habits",
-    Icon: Calendar,
-    to: "/households/$householdId/habits",
-  },
-  {
-    key: "workouts",
-    label: "Workouts",
-    Icon: Dumbbell,
-    to: "/households/$householdId/workouts",
-  },
-  {
-    key: "documents",
-    label: "Documents",
-    Icon: FileText,
-    to: "/households/$householdId/documents",
-  },
-  {
-    key: "contacts",
-    label: "Contacts",
-    Icon: NotebookPen,
-    to: "/households/$householdId/contacts",
-  },
-  {
-    key: "settings",
-    label: "Settings",
-    Icon: Settings,
-    to: "/households/$householdId/settings",
-  },
-];
+const moduleIcons = {
+  calendar: Calendar,
+  lists: ListTodo,
+  recipes: BookOpen,
+  habits: Calendar,
+  workouts: Dumbbell,
+  documents: FileText,
+  settings: Settings,
+} satisfies Record<NavigationKey, typeof BookOpen>;
 
 const householdPointerSensor = PointerSensor.configure({
   activationConstraints(event) {
@@ -171,7 +125,7 @@ function householdSensors(defaults: Sensors): Sensors {
 export function moduleIsActive(
   pathname: string,
   householdId: string,
-  key: ModuleDefinition["key"],
+  key: NavigationKey,
 ): boolean {
   const householdPath = `/households/${householdId}`;
 
@@ -214,12 +168,8 @@ function HouseholdNavigationGroup({
     disabled,
   });
   const orderedKeys = enabledHouseholdModules(settings, moduleOrder);
-  const modules = [
-    ...orderedKeys.flatMap((key) =>
-      moduleDefinitions.filter((module) => module.key === key),
-    ),
-    ...moduleDefinitions.filter((module) => module.key === "settings"),
-  ];
+  const modules: NavigationKey[] = [...orderedKeys, "settings"];
+
   async function reorderModules(from: number, to: number) {
     if (
       disabled ||
@@ -260,13 +210,19 @@ function HouseholdNavigationGroup({
       setSaving(false);
     }
   }
-  function selectModule(module: ModuleDefinition) {
+
+  function selectModule(module: NavigationKey) {
     if (suppressNavigation.current || pending.current) {
       return;
     }
-    void navigate({ to: module.to, params: { householdId } });
+
+    void navigate({
+      to: householdModuleRoute(module),
+      params: { householdId },
+    });
     onNavigate?.();
   }
+
   const householdPath = `/households/${householdId}`;
   const householdSelected =
     pathname === householdPath || pathname.startsWith(`${householdPath}/`);
@@ -318,28 +274,31 @@ function HouseholdNavigationGroup({
             }
           }}
         >
-          {modules.map((module, moduleIndex) =>
-            module.key === "settings" ||
-            disabled ||
-            result.type !== "complete" ? (
-              <ModuleNavigationButton
-                key={module.key}
-                module={module}
-                active={moduleIsActive(pathname, householdId, module.key)}
-                onSelect={() => selectModule(module)}
-              />
-            ) : (
+          {modules.map((module, moduleIndex) => {
+            const props = {
+              module,
+              active: moduleIsActive(pathname, householdId, module),
+              onSelect: () => selectModule(module),
+            };
+
+            if (
+              module === "settings" ||
+              disabled ||
+              result.type !== "complete"
+            ) {
+              return <ModuleNavigationButton key={module} {...props} />;
+            }
+
+            return (
               <SortableModuleNavigation
-                key={module.key}
-                module={module}
+                key={module}
+                {...props}
                 householdId={householdId}
                 index={moduleIndex}
                 disabled={saving}
-                active={moduleIsActive(pathname, householdId, module.key)}
-                onSelect={() => selectModule(module)}
               />
-            ),
-          )}
+            );
+          })}
         </DragDropProvider>
         {orderError && (
           <p role="alert" className="px-2 py-1 text-xs text-danger">
@@ -357,17 +316,19 @@ function ModuleNavigationButton({
   onSelect,
   buttonRef,
 }: {
-  module: ModuleDefinition;
+  module: NavigationKey;
   active: boolean;
   onSelect: () => void;
   buttonRef?: Ref<HTMLButtonElement>;
 }) {
-  const { key, label, Icon } = module;
+  const Icon = moduleIcons[module];
+  const label = findNavigationItem(module)?.label;
+
   return (
     <button
       ref={buttonRef}
       type="button"
-      data-module-key={key}
+      data-module-key={module}
       data-base-ui-swipe-ignore
       draggable={false}
       aria-current={active ? "page" : undefined}
@@ -388,7 +349,7 @@ function SortableModuleNavigation({
   active,
   onSelect,
 }: {
-  module: ModuleDefinition;
+  module: NavigationKey;
   householdId: string;
   index: number;
   disabled: boolean;
@@ -396,7 +357,7 @@ function SortableModuleNavigation({
   onSelect: () => void;
 }) {
   const sortable = useSortable({
-    id: `${householdId}:${module.key}`,
+    id: `${householdId}:${module}`,
     index,
     type: `household-module:${householdId}`,
     accept: `household-module:${householdId}`,

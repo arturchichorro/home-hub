@@ -380,7 +380,9 @@ Open review work remains in [Tasks](./tasks.md#work-in-review).
 
 - [x] Open Home at the first household's first enabled module and support personal per-household sidebar module ordering, synced through Zero. Keep Settings last, explicit links and empty no-household pages unchanged, with cached offline landing and reset-on-rejoin preferences (`0060`).
 
-- [x] Replace legacy Logs with shared [Contacts](./contacts/): profiles, pictures, repeatable details, dated multi-contact notes, archive/restore and guarded conflict-safe edits (#146, #153). This fulfils the former friend-list-with-timestamped-notes backlog item; no permanent importer is included.
+- [x] Retire Contacts (`0064`): remove its UI, API and Zero sync, and delete module data. Leave unreferenced file bytes in private shared storage.
+
+- [x] Replace legacy Logs with the now-retired Contacts module: profiles, pictures, repeatable details, dated multi-contact notes, archive/restore and guarded conflict-safe edits (#146, #153). This fulfils the former friend-list-with-timestamped-notes backlog item; no permanent importer is included.
 - [x] Deliver household-shared [Flashcard decks](./lists/flashcards.md) inside Lists, with protected inline editing and manual practice, without stored progress or spaced repetition (#138).
 - [x] Deliver shared [Calendar](./calendar/) items, people labels and pictures, then inclusive multi-day spans with shared edits/order/deletion and direct trash-button confirmation (#164). One record covers the range; no daily copies or recurrence.
 - [x] Consolidate author-private training into canonical sessions, exercise occurrences and sets, preserving frozen historical conventions (#114, `0053`). See [Workouts](./workouts/).
@@ -411,7 +413,7 @@ Open review work remains in [Tasks](./tasks.md#work-in-review).
 
 ## Manual Logs module
 
-- [x] Implement opt-in household topics, colored categories and one shared multiline entry per calendar date, with inline creation, conflict-safe autosave, backfill/search/paged history and retained soft deletion. This module was subsequently replaced by [Contacts](./contacts/). Implementation history is not deployment approval.
+- [x] Implement opt-in household topics, colored categories and one shared multiline entry per calendar date, with inline creation, conflict-safe autosave, backfill/search/paged history and retained soft deletion. This module was subsequently replaced by the now-retired Contacts module. Implementation history is not deployment approval.
 
 ## Moodboard UI refinement
 

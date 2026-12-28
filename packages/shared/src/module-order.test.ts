@@ -13,7 +13,6 @@ const defaults = [
   "habits",
   "workouts",
   "documents",
-  "contacts",
 ];
 const base = {
   householdId: crypto.randomUUID(),
@@ -43,7 +42,6 @@ it("keeps the sidebar default, removes unsupported/duplicate values and appends 
     "habits",
     "workouts",
     "documents",
-    "contacts",
   ]);
 });
 
@@ -77,31 +75,28 @@ it("moves only the selected module, retaining hidden modules and unseen ordering
     "habits",
     "workouts",
     "documents",
-    "contacts",
   ]);
-  const concurrent = moveHouseholdModule(moved, "contacts", [
-    "contacts",
+  const concurrent = moveHouseholdModule(moved, "documents", [
+    "documents",
     "calendar",
   ]);
   expect(concurrent).toEqual([
-    "contacts",
+    "documents",
     "calendar",
     "recipes",
     "lists",
     "habits",
     "workouts",
-    "documents",
   ]);
   expect(
     moveHouseholdModule(concurrent, "recipes", ["lists", "recipes"]),
   ).toEqual([
-    "contacts",
+    "documents",
     "calendar",
     "lists",
     "recipes",
     "habits",
     "workouts",
-    "documents",
   ]);
 });
 

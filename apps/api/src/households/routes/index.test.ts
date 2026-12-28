@@ -29,7 +29,7 @@ it.each([
   ["DELETE", "/household/members/member"],
   ["DELETE", "/household/membership"],
   ["PATCH", "/household/ownership"],
-  ["PATCH", "/household/modules/contacts"],
+  ["PATCH", "/household/modules/lists"],
   ["DELETE", "/household/invites/invite"],
 ])(
   "does not expose ordinary household CRUD over HTTP: %s %s",

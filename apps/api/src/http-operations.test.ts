@@ -21,21 +21,6 @@ it.each([
     "/api/households/:householdId/calendar/items/media/read-urls",
     "calendar.media_read",
   ],
-  [
-    "POST",
-    "/api/households/:householdId/contacts/profiles/:itemId/media/uploads",
-    "contacts.media_upload",
-  ],
-  [
-    "POST",
-    "/api/households/:householdId/contacts/entries/:itemId/media/:attachmentId/confirm",
-    "contacts.media_confirm",
-  ],
-  [
-    "POST",
-    "/api/households/:householdId/contacts/profiles/media/read-urls",
-    "contacts.media_read",
-  ],
 ])(
   "classifies current %s %s without recording entity values",
   (method, route, expected) => {

@@ -4,14 +4,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { removeAttachment } from "./remove-attachment";
 
 const id = "10000000-0000-4000-8000-000000000001";
-const kinds = [
-  "recipe",
-  "calendar",
-  "moodboard",
-  "exercise",
-  "contact-profile",
-  "contact-entry",
-] as const;
+const kinds = ["recipe", "calendar", "moodboard", "exercise"] as const;
 const input = (kind: AttachmentRemovalInput["kind"]) => ({
   kind,
   householdId: id,
@@ -53,7 +46,7 @@ it.each(kinds)(
   },
 );
 
-it("waits for server confirmation and preserves authoritative last-content rejection", async () => {
+it("waits for confirmation and returns the server rejection", async () => {
   let resolve: (value: Awaited<MutatorResult["server"]>) => void = () =>
     undefined;
   const { zero } = fixture(
@@ -62,21 +55,19 @@ it("waits for server confirmation and preserves authoritative last-content rejec
     }),
   );
   let settled = false;
-  const pending = removeAttachment(zero, input("contact-entry")).then(
-    (result) => {
-      settled = true;
-      return result;
-    },
-  );
+  const pending = removeAttachment(zero, input("exercise")).then((result) => {
+    settled = true;
+    return result;
+  });
   await Promise.resolve();
   expect(settled).toBe(false);
   resolve({
     type: "error",
     error: {
       type: "app",
-      message: "Last content",
-      details: { kind: "invalid_action" },
+      message: "Attachment unavailable",
+      details: { kind: "not_found" },
     },
   });
-  expect(await pending).toEqual({ kind: "invalid_action" });
+  expect(await pending).toEqual({ kind: "not_found" });
 });
