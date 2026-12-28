@@ -7,6 +7,7 @@ import {
 } from "@home-hub/shared/exercise-media";
 import type { StillImageContentType } from "@home-hub/shared/media";
 import type { MediaReadCapability } from "@home-hub/shared/media-delivery";
+import { accessTokenExpiresAt } from "../auth/access-token-expiry";
 import type { ImageReadResult } from "../media/create-image-url-cache";
 
 export type ExerciseImageIdentity = {
@@ -149,6 +150,8 @@ type Pending = {
   reject: (error: unknown) => void;
 };
 
+const batchWindowMs = 25;
+const tokenExpiryBufferMs = 5_000;
 const groups = new Map<string, Pending[]>();
 
 let scheduled = false;
@@ -157,6 +160,20 @@ async function flush(reads: Pending[]) {
   const first = reads[0];
 
   if (!first) {
+    return;
+  }
+
+  const { accessToken } = first.identity;
+  const expiresAt = accessTokenExpiresAt(accessToken);
+  if (
+    !accessToken ||
+    (expiresAt !== undefined && expiresAt <= Date.now() + tokenExpiryBufferMs)
+  ) {
+    // The subscribed image hook already asks the shared session to refresh on
+    // unauthorized and reruns with the new token. Don't send a stale request.
+    for (const item of reads) {
+      item.resolve({ kind: "unauthorized" });
+    }
     return;
   }
 
@@ -221,7 +238,9 @@ export function batchExerciseImageUrl(
 
     if (!scheduled) {
       scheduled = true;
-      queueMicrotask(() => {
+      // Expired thumbnail timers run in separate tasks. Give nearby timers
+      // a short window to join the same request instead of issuing one each.
+      setTimeout(() => {
         scheduled = false;
 
         const queued = [...groups.values()];
@@ -232,7 +251,7 @@ export function batchExerciseImageUrl(
             void flush(items.slice(offset, offset + 100));
           }
         }
-      });
+      }, batchWindowMs);
     }
   });
 }
